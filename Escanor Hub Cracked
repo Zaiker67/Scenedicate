@@ -1,3 +1,5 @@
+-- This script was deobfuscated by BossKenzou
+
 local players = game:GetService("Players")
 local replicatedStorage = game:GetService("ReplicatedStorage")
 local runService = game:GetService("RunService")
