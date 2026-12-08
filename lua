@@ -33,10 +33,10 @@ orion.Themes.CyberNeon = {
 }
 
 local escanorHubWindow = orion:MakeWindow({
-	Name = "Escanor Hub",
+	Name = "BossKenzou Hub",
 	SaveConfig = true,
-	ConfigFolder = "NoLimitConfig",
-	IntroText = "NoLimit Hub",
+	ConfigFolder = "BossKenzouConfig",
+	IntroText = "BossKenzou Hub",
 	IntroIcon = userThumbnail,
 	Theme = "CyberNeon",
 })
@@ -507,6 +507,30 @@ giveawayTab:AddToggle({
 						for _ = 1, 10 do
 							task.spawn(function()
 								cPetShopRemote:InvokeServer(apexOverlord)
+							end)
+						end
+					end
+					task.wait(0.05)
+				end
+			end)
+		end
+	end,
+})
+
+giveawayTab:AddToggle({
+	Name = "Auto Buy Tricefrost Hydra",
+	Default = false,
+	Callback = function(enabled)
+		getgenv().AutoBuyPet = enabled
+
+		if enabled then
+			task.spawn(function()
+				while getgenv().AutoBuyPet do
+					local tricefrostHydra = cPetShopFolder:FindFirstChild("Tricefrost Hydra")
+					if tricefrostHydra then
+						for _ = 1, 10 do
+							task.spawn(function()
+								cPetShopRemote:InvokeServer(tricefrostHydra)
 							end)
 						end
 					end
