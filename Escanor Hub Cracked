@@ -33,10 +33,10 @@ orion.Themes.CyberNeon = {
 }
 
 local escanorHubWindow = orion:MakeWindow({
-	Name = "BossKenzou Hub",
+	Name = "Escanor Hub - Cracked By Kenzou",
 	SaveConfig = true,
-	ConfigFolder = "BossKenzouConfig",
-	IntroText = "BossKenzou Hub",
+	ConfigFolder = "NolimitConfig",
+	IntroText = "Escanor Hub",
 	IntroIcon = userThumbnail,
 	Theme = "CyberNeon",
 })
