@@ -204,6 +204,8 @@ local EQUIP_DELAY = 0.04
 local REP_PETS = {
 	"Swift Samurai",
 	"Omega Overlord",
+	"Legendary Boss Pet",
+	"Epic Boss Pet",
 }
 
 local REBIRTH_PETS = {
