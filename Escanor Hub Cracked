@@ -563,7 +563,6 @@ giveawayTab:AddToggle({
 })
 
 local autoAcceptTrades = false
-local autoTrade = false
 local autoOfferApex = false
 local autoOfferTrice = false
 local autoOfferAurora = false
@@ -586,39 +585,6 @@ giveawayTab:AddToggle({
 				end
 			end)
 		end
-	end,
-})
-
-giveawayTab:AddToggle({
-	Name = "Auto Trade",
-	Default = false,
-	Callback = function(enabled)
-		autoTrade = enabled
-
-		if not enabled then
-			return
-		end
-
-		task.spawn(function()
-			while autoTrade do
-				for _, otherPlayer in ipairs(Players:GetPlayers()) do
-					if not autoTrade then
-						break
-					end
-
-					if otherPlayer ~= localPlayer and otherPlayer.Parent == Players then
-						pcall(function()
-							-- Replace "sendRequest" and arguments with your game's actual trade remote format
-							tradingEvent:FireServer("sendRequest", otherPlayer)
-						end)
-
-						task.wait(0.35)
-					end
-				end
-
-				task.wait(1)
-			end
-		end)
 	end,
 })
 
