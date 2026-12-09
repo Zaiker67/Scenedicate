@@ -595,20 +595,30 @@ giveawayTab:AddToggle({
 	Callback = function(enabled)
 		autoTrade = enabled
 
-		if enabled then
-			task.spawn(function()
-				while autoTrade do
-					for _, otherPlayer in ipairs(players:GetPlayers()) do
-						if otherPlayer ~= localPlayer then
+		if not enabled then
+			return
+		end
+
+		task.spawn(function()
+			while autoTrade do
+				for _, otherPlayer in ipairs(Players:GetPlayers()) do
+					if not autoTrade then
+						break
+					end
+
+					if otherPlayer ~= localPlayer and otherPlayer.Parent == Players then
+						pcall(function()
 							-- Replace "sendRequest" and arguments with your game's actual trade remote format
 							tradingEvent:FireServer("sendRequest", otherPlayer)
-							task.wait(0.1)
-						end
+						end)
+
+						task.wait(0.35)
 					end
-					task.wait(0.5)
 				end
-			end)
-		end
+
+				task.wait(1)
+			end
+		end)
 	end,
 })
 
