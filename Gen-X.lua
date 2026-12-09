@@ -23,8 +23,8 @@ local window = library:AddWindow("M1887 | Fast Farming | Old Pack & New Pack Far
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
 	background_transparency = 0.1,
 	main_color = Color3.fromRGB(255, 255, 255),
-	min_size = Vector2.new(600, 450),
-	can_resize = true,
+	min_size = Vector2.new(450, 450),
+	can_resize = false,
 })
 
 player.Idled:Connect(function()
@@ -198,6 +198,9 @@ local equipPetEvent = replicatedStorage.rEvents.equipPetEvent
 local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
+local MAX_EQUIPPED_PETS = 8 -- Adjust if your game pass / slot count differs
+local EQUIP_DELAY = 0.04
+
 local REP_PETS = {
 	"Swift Samurai",
 	"Omega Overlord",
@@ -214,9 +217,18 @@ local function unequipAllPets()
 	for _, folder in ipairs(petsFolder:GetChildren()) do
 		if folder:IsA("Folder") then
 			for _, pet in ipairs(folder:GetChildren()) do
-				pcall(function()
-					equipPetEvent:FireServer("unequipPet", pet)
-				end)
+				-- Only unequip if marked equipped (if the game uses a BoolValue/Attribute)
+				local equippedValue = pet:FindFirstChild("Equipped")
+				local isEquipped = (equippedValue and equippedValue:IsA("BoolValue") and equippedValue.Value)
+					or pet:GetAttribute("Equipped") == true
+					or (equippedValue == nil and pet:GetAttribute("Equipped") == nil)
+
+				if isEquipped then
+					pcall(function()
+						equipPetEvent:FireServer("unequipPet", pet)
+					end)
+					task.wait(0.02)
+				end
 			end
 		end
 	end
@@ -224,29 +236,42 @@ end
 
 local function equipPetsByPriority(petPriorityList)
 	local equippedCount = 0
+	local equippedNames = {}
 
+	-- Iterate through ALL priority names, not just the first match
 	for _, targetName in ipairs(petPriorityList) do
+		if equippedCount >= MAX_EQUIPPED_PETS then
+			break
+		end
+
 		for _, folder in ipairs(petsFolder:GetChildren()) do
 			if folder:IsA("Folder") then
 				for _, pet in ipairs(folder:GetChildren()) do
+					if equippedCount >= MAX_EQUIPPED_PETS then
+						break
+					end
+
 					if pet.Name == targetName then
 						local ok = pcall(function()
 							equipPetEvent:FireServer("equipPet", pet)
 						end)
 						if ok then
 							equippedCount += 1
+							equippedNames[targetName] = true
+							task.wait(EQUIP_DELAY)
 						end
 					end
 				end
 			end
 		end
-
-		if equippedCount > 0 then
-			return true, targetName
-		end
 	end
 
-	return false, nil
+	local summary = {}
+	for name in pairs(equippedNames) do
+		table.insert(summary, name)
+	end
+
+	return equippedCount > 0, table.concat(summary, ", ")
 end
 
 local function managePets(groupName, petPriorityList, force)
@@ -257,14 +282,14 @@ local function managePets(groupName, petPriorityList, force)
 	unequipAllPets()
 	task.wait(0.1)
 
-	local success, selectedPetName = equipPetsByPriority(petPriorityList)
+	local success, selectedPetNames = equipPetsByPriority(petPriorityList)
 	if success then
 		activePetGroup = groupName
 	else
 		activePetGroup = nil
 	end
 
-	return success, selectedPetName
+	return success, selectedPetNames
 end
 
 local function doRebirth()
