@@ -203,7 +203,7 @@ local REP_PETS = {
 }
 
 local REBIRTH_PETS = {
-	"Tribal Overlord",
+	"Titanium Hydra",
 }
 
 local activePetGroup = nil
@@ -958,7 +958,7 @@ task.spawn(function()
     while true do
         if running1 then
             useEggs()
-            task.wait(18000)
+            task.wait(1800)
         else
             task.wait(1)
         end
@@ -973,17 +973,21 @@ local autoEggSwitch = settingsTab:AddSwitch("Auto Egg", function(state)
 end)
 
 function eatShake()
-    settingsTab.character = lp.player.Character
-    settingsTab.backpack = lp.player:FindFirstChild("Backpack")
-    settingsTab.tool = (settingsTab.character and settingsTab.character:FindFirstChild("Tropical Shake")) or (settingsTab.backpack and settingsTab.backpack:FindFirstChild("Tropical Shake"))
-    if settingsTab.tool then
-        services.muscleEvent:FireServer("tropicalShake", settingsTab.tool)
+    local character = localPlayer.Character
+    local backpack = localPlayer:FindFirstChild("Backpack")
+    local tool = (character and character:FindFirstChild("Tropical Shake"))
+        or (backpack and backpack:FindFirstChild("Tropical Shake"))
+
+    if tool then
+        services.muscleEvent:FireServer("tropicalShake", tool)
     end
 end
 
+local autoShake = false
+
 task.spawn(function()
     while true do
-        if settingsTab.autoShake then
+        if autoShake then
             eatShake()
             task.wait(150)
         else
@@ -993,7 +997,7 @@ task.spawn(function()
 end)
 
 local autoShakeSwitch = settingsTab:AddSwitch("Auto Shake", function(state)
-    settingsTab.autoShake = state
+    autoShake = state
     if state then
         eatShake()
     end
