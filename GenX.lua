@@ -17,7 +17,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/PaidLib/raw/commit/3b9e2bab65a64c4b15ad9785bbcbe7ed1a26d4e7/M14Library.lua", true))()
 
-local window = library:AddWindow("GenX | Farming - " .. displayName, {
+local window = library:AddWindow("M1887 | Old/New Pack Farm - " .. displayName, {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.3,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
@@ -199,14 +199,6 @@ local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
 local REP_PETS = {
-	"Inferno Drake",
-	"Zeus Spark",
-	"Poseidon Tide",
-	"Hades Ember",
-	"Epic Boss Pet",
-	"Rainbow Boss Pet",
-	"Legendary Boss Pet",
-	"Mythic Boss Pet",
 	"Omega Overlord",
 	"Swift Samurai",
 }
@@ -591,6 +583,103 @@ local settingsTab = window:AddTab("Misc")
 
 settingsTab:AddLabel("ð Better Farming:").TextSize = 17
 
+local antiAFKSwitch = settingsTab:AddSwitch("Anti-AFK", function(state)
+if state then
+local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local LocalPlayer = Players.LocalPlayer
+
+_G.afkGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))  
+	_G.afkGui.Name = "AntiAFKGui"  
+	_G.afkGui.ResetOnSpawn = false  
+
+	local title = Instance.new("TextLabel", _G.afkGui)  
+	title.Size = UDim2.new(0, 200, 0, 50)  
+	title.Position = UDim2.new(0.5, -100, 0, -50)  
+	title.Text = "ANTI AFK"  
+	title.TextColor3 = Color3.fromRGB(50, 255, 50)  
+	title.Font = Enum.Font.GothamBold  
+	title.TextSize = 20  
+	title.BackgroundTransparency = 1  
+	title.TextTransparency = 1  
+
+	local timer = Instance.new("TextLabel", _G.afkGui)  
+	timer.Size = UDim2.new(0, 200, 0, 30)  
+	timer.Position = UDim2.new(0.5, -100, 0, -20)  
+	timer.Text = "00:00:00"  
+	timer.TextColor3 = Color3.fromRGB(255, 255, 255)  
+	timer.Font = Enum.Font.GothamBold  
+	timer.TextSize = 18  
+	timer.BackgroundTransparency = 1  
+	timer.TextTransparency = 1  
+
+	local startTime = tick()  
+
+	task.spawn(function()  
+		while _G.afkGui and _G.afkGui.Parent do  
+			local elapsed = tick() - startTime  
+			local h = math.floor(elapsed / 3600)  
+			local m = math.floor((elapsed % 3600) / 60)  
+			local s = math.floor(elapsed % 60)  
+			timer.Text = string.format("%02d:%02d:%02d", h, m, s)  
+			task.wait(1)  
+		end  
+	end)  
+
+	task.spawn(function()  
+		while _G.afkGui and _G.afkGui.Parent do  
+			for i = 0, 1, 0.02 do  
+				title.TextTransparency = 1 - i  
+				timer.TextTransparency = 1 - i  
+				task.wait(0.015)  
+			end  
+			task.wait(1.5)  
+			for i = 0, 1, 0.02 do  
+				title.TextTransparency = i  
+				timer.TextTransparency = i  
+				task.wait(0.015)  
+			end  
+			task.wait(1)  
+		end  
+	end)  
+
+	_G.afkConnection = Players.LocalPlayer.Idled:Connect(function()  
+		VirtualUser:Button2Down(Vector2.new(), workspace.CurrentCamera.CFrame)  
+		task.wait(1)  
+		VirtualUser:Button2Up(Vector2.new(), workspace.CurrentCamera.CFrame)  
+	end)  
+else  
+	if _G.afkConnection then  
+		_G.afkConnection:Disconnect()  
+		_G.afkConnection = nil  
+	end  
+	if _G.afkGui then  
+		_G.afkGui:Destroy()  
+		_G.afkGui = nil  
+	end  
+end
+
+end):Set(true)
+
+local antiKnockbackSwitch = settingsTab:AddSwitch("Anti Knockback", function(Value)
+    if Value then
+        local playerName = game.Players.LocalPlayer.Name
+        local rootPart = game.Workspace:FindFirstChild(playerName):FindFirstChild("HumanoidRootPart")
+        local bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(100000, 0, 100000)
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.P = 1250
+        bodyVelocity.Parent = rootPart
+    else
+        local playerName = game.Players.LocalPlayer.Name
+        local rootPart = game.Workspace:FindFirstChild(playerName):FindFirstChild("HumanoidRootPart")
+        local existingVelocity = rootPart:FindFirstChild("BodyVelocity")
+        if existingVelocity and existingVelocity.MaxForce == Vector3.new(100000, 0, 100000) then
+            existingVelocity:Destroy()
+        end
+    end
+end):Set(true)
+
 local running = false
 local thread = nil
 
@@ -912,17 +1001,31 @@ local autoShakeSwitch = settingsTab:AddSwitch("Auto Shake", function(state)
     end
 end)
 
-local spinwheelSwitch = settingsTab:AddSwitch("Spin Fortune Wheel", function(bool)
+settingsTab.spinFortuneWheel = function()
+    settingsTab.spinResult = table.pack(pcall(function()
+        return game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote:InvokeServer(
+            "openFortuneWheel",
+            "Fortune Wheel"
+        )
+    end))
+end
+
+local spinWheelSwitch = settingsTab:AddSwitch("Spin Fortune Wheel", function(bool)
     _G.AutoSpinWheel = bool
     
     if bool then
-        spawn(function()
-            while _G.AutoSpinWheel and wait(1) do
-                game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote:InvokeServer("openFortuneWheel", game:GetService("ReplicatedStorage").fortuneWheelChances["Fortune Wheel"])
+        task.spawn(function()
+            settingsTab.rspin = game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote
+            settingsTab.chances = game:GetService("ReplicatedStorage").shared.catalogs.fortuneWheelChances["Fortune Wheel"]
+            
+            while _G.AutoSpinWheel do
+                settingsTab.rspin:InvokeServer("openFortuneWheel", settingsTab.chances)
+                task.wait(1)
             end
         end)
     end
 end)
+
 
 local statPetDropdown = settingsTab:AddDropdown("Perk Pet Equip", function(text)
 	local petsFolder = game.Players.LocalPlayer.petsFolder
@@ -955,16 +1058,24 @@ statPetDropdown:Add("Tribal Overlord")
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
-settingsTab:AddButton("Jungle Lift",function()
-    hrp.CFrame = CFrame.new(-8642.396484375, 6.7980651855, 2086.1030273)
+settingsTab:AddButton("Zero Degrees Bar Lift 1",function()
+    hrp.CFrame = CFrame.new(-5374.87, 43.50, 10321.76)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settingsTab:AddButton("Jungle Squat",function()
-    hrp.CFrame = CFrame.new(-8371.43359375, 6.79806327, 2858.88525390)
+settingsTab:AddButton("Zero Degrees Squat 1",function()
+    hrp.CFrame = CFrame.new(-5304.28, 43.50, 11121.20)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settingsTab:AddButton("Zero Degrees Squat 2",function()
+    hrp.CFrame = CFrame.new(-5099.28, 43.50, 11096.20)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
@@ -973,9 +1084,7 @@ end)
 
 local infoTab = window:AddTab("Info")
 infoTab:Show()
-infoTab:AddLabel("Made by Henne").TextSize = 17
-infoTab:AddLabel("Contact: Henne @imhenne").TextSize = 17
-infoTab:AddLabel("Main Owner: ValtroxqDev") .TextSize = 17
+infoTab:AddLabel("Made by BossKenzou").TextSize = 17
 infoTab:AddButton("Copy Discord Invite", function()
     local link = "https://discord.gg/7erXUzr8xK"
     if setclipboard then
@@ -994,6 +1103,6 @@ infoTab:AddButton("Copy Discord Invite", function()
     end
 end)
 infoTab:AddLabel("")
-local wLabel = infoTab:AddLabel("GenX Script [V2.0.0]")
+local wLabel = infoTab:AddLabel("M1887 | Paid Version [V2.0.0]")
 wLabel.TextSize = 30
-wLabel.Font = Enum.Font.Arcade
+wLabel.Font = Enum.Font.LuckiestGuy
