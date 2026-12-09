@@ -17,7 +17,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/PaidLib/raw/commit/3b9e2bab65a64c4b15ad9785bbcbe7ed1a26d4e7/M14Library.lua", true))()
 
-local window = library:AddWindow("M1887 | Old/New Pack Farm - " .. displayName, {
+local window = library:AddWindow("M1887 | Fast Farming | Old Pack & New Pack Farm", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.3,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
@@ -199,13 +199,13 @@ local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
 local REP_PETS = {
-	"Omega Overlord",
 	"Swift Samurai",
+	"Omega Overlord",
 }
 
 local REBIRTH_PETS = {
-	"Titanium Hydra",
 	"Tribal Overlord",
+	"Titanium Hydra",
 }
 
 local activePetGroup = nil
@@ -770,6 +770,63 @@ task.spawn(function()
 			lockPosition()
 		end
 		task.wait(0.1)
+	end
+end)
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+local autoLiftEnabled = false
+
+----------------------------------------------------------------------
+-- Script Toggles & Execution
+----------------------------------------------------------------------
+
+-- Free Auto Lift Toggle
+settingsTab:AddSwitch("Gamepass Auto Lift", function(state)
+    autoLiftEnabled = state
+    localPlayer:SetAttribute("AutoLiftEnabled", autoLiftEnabled)
+    
+    pcall(function()
+        local autoLiftRemote = ReplicatedStorage:FindFirstChild("rEvents") and ReplicatedStorage.rEvents:FindFirstChild("autoLiftEvent")
+        if autoLiftRemote then
+            autoLiftRemote:FireServer(autoLiftEnabled)
+        end
+    end)
+end)
+
+local blockRebirths = false
+local namecallHook
+
+namecallHook = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+	if blockRebirths and not checkcaller() and typeof(self) == "Instance" and self.Name == "rebirthRemote" then
+		local method = getnamecallmethod()
+		if method == "FireServer" or method == "InvokeServer" then
+			local args = { ... }
+			if args[1] == "rebirthRequest" then
+				return nil
+			end
+		end
+	end
+
+	return namecallHook(self, ...)
+end))
+
+settingsTab:AddSwitch("Block Rebirths", function(state)
+	blockRebirths = state
+end)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local tradingEvent = ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("tradingEvent")
+
+settingsTab:AddSwitch("Block Trades", function(state)
+	if state then
+		tradingEvent:FireServer("disableTrading")
+	else
+		tradingEvent:FireServer("enableTrading")
 	end
 end)
 
