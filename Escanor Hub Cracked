@@ -564,6 +564,8 @@ giveawayTab:AddToggle({
 
 local autoAcceptTrades = false
 local autoOfferApex = false
+local autoOfferTrice = false
+local autoOfferAurora = false
 
 giveawayTab:AddToggle({
 	Name = "Auto Accept Trades",
@@ -603,6 +605,98 @@ giveawayTab:AddToggle({
 							if folder:IsA("Folder") then
 								for _, pet in ipairs(folder:GetChildren()) do
 									if pet.Name == "Apex Overlord" then
+										offeredCount += 1
+										task.spawn(function()
+											tradingEvent:FireServer("offerItem", pet)
+										end)
+
+										if offeredCount >= 6 then
+											break
+										end
+									end
+								end
+							end
+
+							if offeredCount >= 6 then
+								break
+							end
+						end
+
+						task.spawn(function()
+							tradingEvent:FireServer("acceptTrade")
+						end)
+					end
+
+					task.wait(0.2)
+				end
+			end)
+		end
+	end,
+})
+
+giveawayTab:AddToggle({
+	Name = "Auto Offer 6x Tricefrost & Accept",
+	Default = false,
+	Callback = function(enabled)
+		autoOfferTricefrost = enabled
+
+		if enabled then
+			task.spawn(function()
+				while autoOfferTricefrost do
+					local petsFolder = localPlayer:FindFirstChild("petsFolder")
+					if petsFolder then
+						local offeredCount = 0
+
+						for _, folder in ipairs(petsFolder:GetChildren()) do
+							if folder:IsA("Folder") then
+								for _, pet in ipairs(folder:GetChildren()) do
+									if pet.Name == "Tricefrost Hydra" then
+										offeredCount += 1
+										task.spawn(function()
+											tradingEvent:FireServer("offerItem", pet)
+										end)
+
+										if offeredCount >= 6 then
+											break
+										end
+									end
+								end
+							end
+
+							if offeredCount >= 6 then
+								break
+							end
+						end
+
+						task.spawn(function()
+							tradingEvent:FireServer("acceptTrade")
+						end)
+					end
+
+					task.wait(0.2)
+				end
+			end)
+		end
+	end,
+})
+
+giveawayTab:AddToggle({
+	Name = "Auto Offer 6x Aurora & Accept",
+	Default = false,
+	Callback = function(enabled)
+		autoOfferAurora = enabled
+
+		if enabled then
+			task.spawn(function()
+				while autoOfferAurora do
+					local petsFolder = localPlayer:FindFirstChild("petsFolder")
+					if petsFolder then
+						local offeredCount = 0
+
+						for _, folder in ipairs(petsFolder:GetChildren()) do
+							if folder:IsA("Folder") then
+								for _, pet in ipairs(folder:GetChildren()) do
+									if pet.Name == "Aurora Sovereign" then
 										offeredCount += 1
 										task.spawn(function()
 											tradingEvent:FireServer("offerItem", pet)
