@@ -17,7 +17,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/PaidLib/raw/commit/3b9e2bab65a64c4b15ad9785bbcbe7ed1a26d4e7/M14Library.lua", true))()
 
-local window = library:AddWindow("GenX | Farming - " .. displayName, {
+local window = library:AddWindow("M1887 | New Pack Farming", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.3,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
@@ -199,20 +199,10 @@ local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
 local REP_PETS = {
-	"Inferno Drake",
-	"Zeus Spark",
-	"Poseidon Tide",
-	"Hades Ember",
-	"Epic Boss Pet",
-	"Rainbow Boss Pet",
-	"Legendary Boss Pet",
-	"Mythic Boss Pet",
 	"Omega Overlord",
-	"Swift Samurai",
 }
 
 local REBIRTH_PETS = {
-	"Titanium Hydra",
 	"Tribal Overlord",
 }
 
