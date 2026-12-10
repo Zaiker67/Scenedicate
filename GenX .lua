@@ -15,14 +15,10 @@ local displayName = player.DisplayName
 local virtualUser = game:GetService("VirtualUser")
 local lighting = game:GetService("Lighting")
 
-local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/PaidLib/raw/commit/3b9e2bab65a64c4b15ad9785bbcbe7ed1a26d4e7/M14Library.lua", true))()
+local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/GUI-libraries/raw/branch/main/M1887-Paid.lua", true))()
 
 local window = library:AddWindow("M1887 | Paid Version - Old Pack & New Pack Farm", {
-	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
-	title_bar_transparency = 0.3,
-	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
-	background_transparency = 0.1,
-	main_color = Color3.fromRGB(255, 255, 255),
+	main_color = Color3.fromRGB(0, 0, 0),
 	min_size = Vector2.new(450, 450),
 	can_resize = false,
 })
