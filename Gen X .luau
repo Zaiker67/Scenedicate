@@ -194,177 +194,83 @@ rebirthsStat:GetPropertyChangedSignal("Value"):Connect(function()
     updateRebirthsLabel()
 end)
 
-local equipPetEvent = replicatedStorage.rEvents.equipPetEvent
-local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
-local petsFolder = player:WaitForChild("petsFolder")
-
-local MAX_EQUIPPED_PETS = 8
-local EQUIP_DELAY = 0.08
-
 local REP_PETS = {
-	"Swift Samurai",
-	"Omega Overlord",
-	"Legendary Boss Pet",
-	"Epic Boss Pet",
+    "Swift Samurai",
+    "Legendary Boss Pet",
+    "Epic Boss Pet",
+    "Omega Overlord",
 }
 
 local REBIRTH_PETS = {
-	"Tribal Overlord",
-	"Titanium Hydra",
+    "Tribal Overlord",
+    "Titanium Hydra",
 }
 
-local activePetGroup = nil
-
-local function isPetCurrentlyEquipped(pet)
-	local equippedValue = pet:FindFirstChild("Equipped")
-	if equippedValue and equippedValue:IsA("BoolValue") then
-		return equippedValue.Value
-	end
-	local attr = pet:GetAttribute("Equipped")
-	if type(attr) == "boolean" then
-		return attr
-	end
-	return false
+local function isInList(name, list)
+    for _, targetName in ipairs(list) do
+        if name == targetName then
+            return true
+        end
+    end
+    return false
 end
 
-local function getPetContainers()
-	local pets = {}
-	local function scan(parent)
-		for _, obj in ipairs(parent:GetChildren()) do
-			if obj:IsA("Folder") or obj:IsA("Configuration") then
-				scan(obj)
-			else
-				table.insert(pets, obj)
-			end
-		end
-	end
-	scan(petsFolder)
-	return pets
-end
+local function managePets(petNames)
+    local targetList = type(petNames) == "table" and petNames or { petNames }
 
-local function fireEquipRemote(action, pet)
-	pcall(function()
-		equipPetEvent:FireServer(action, pet)
-	end)
-end
+    -- I-unequip muna ang lahat ng kasalukuyang naka-equip na pets
+    for _, folder in ipairs(player.petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                replicatedStorage.rEvents.equipPetEvent:FireServer("unequipPet", pet)
+            end
+        end
+    end
 
-local function unequipAllPets()
-	local pets = getPetContainers()
-	for _, pet in ipairs(pets) do
-		if isPetCurrentlyEquipped(pet) then
-			fireEquipRemote("unequipPet", pet)
-			task.wait(0.04)
-		end
-	end
-end
+    task.wait(0.08)
 
-local function equipPetsByPriority(petPriorityList)
-	local pets = getPetContainers()
-	local equippedCount = 0
-	local usedPets = {}
-
-	for _, targetName in ipairs(petPriorityList) do
-		if equippedCount >= MAX_EQUIPPED_PETS then
-			break
-		end
-
-		for _, pet in ipairs(pets) do
-			if equippedCount >= MAX_EQUIPPED_PETS then
-				break
-			end
-
-			if not usedPets[pet] and pet.Name == targetName then
-				usedPets[pet] = true
-				fireEquipRemote("equipPet", pet)
-				equippedCount += 1
-				task.wait(EQUIP_DELAY)
-			end
-		end
-	end
-
-	return equippedCount > 0
-end
-
-local function managePets(groupName, petPriorityList, force)
-	if not force and activePetGroup == groupName then
-		return true
-	end
-
-	unequipAllPets()
-	task.wait(0.25)
-
-	local success = equipPetsByPriority(petPriorityList)
-	activePetGroup = success and groupName or nil
-	task.wait(0.2)
-	return success
-end
-
-local function switchToRebirthPets()
-	activePetGroup = nil
-	unequipAllPets()
-	task.wait(0.25)
-	local ok = equipPetsByPriority(REBIRTH_PETS)
-	if ok then
-		activePetGroup = "rebirth"
-	end
-	task.wait(0.3)
-	return ok
+    -- I-equip ang lahat ng tumutugmang pets mula sa kahit anong folder sa petsFolder
+    for _, folder in ipairs(player.petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                if isInList(pet.Name, targetList) then
+                    replicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
+                end
+            end
+        end
+    end
 end
 
 local function doRebirth()
-	if not isRunning then
-		return
-	end
+    local rebirths = rebirthsStat.Value
+    local strengthTarget = 5000 + (rebirths * 2550)
 
-	managePets("rep", REP_PETS, false)
+    while isRunning and player.leaderstats.Strength.Value < strengthTarget do
+        local reps = player.MembershipType == Enum.MembershipType.Premium and 12 or 20
+        for _ = 1, reps do
+            muscleEvent:FireServer("rep")
+        end
+        task.wait(0.02)
+    end
 
-	local rebirths = rebirthsStat.Value
-	local strengthTarget = 5000 + (rebirths * 2550)
-	local reps = player.MembershipType == Enum.MembershipType.Premium and 12 or 20
+    if isRunning and player.leaderstats.Strength.Value >= strengthTarget then
+        managePets(REBIRTH_PETS)
+        task.wait(0.15)
 
-	while isRunning and player.leaderstats.Strength.Value < strengthTarget do
-		for _ = 1, reps do
-			if not isRunning then
-				return
-			end
-			pcall(function()
-				muscleEvent:FireServer("rep")
-			end)
-		end
-		task.wait(0.02)
-	end
-
-	if not isRunning then
-		return
-	end
-
-	switchToRebirthPets()
-
-	local before = rebirthsStat.Value
-	local attempts = 0
-	local maxAttempts = 40
-
-	while isRunning and rebirthsStat.Value <= before and attempts < maxAttempts do
-		attempts += 1
-		pcall(function()
-			rebirthRemote:InvokeServer("rebirthRequest")
-		end)
-		task.wait(0.08)
-	end
-
-	if isRunning and rebirthsStat.Value > before then
-		activePetGroup = nil
-		managePets("rep", REP_PETS, true)
-	end
+        local before = rebirthsStat.Value
+        repeat
+            replicatedStorage.rEvents.rebirthRemote:InvokeServer("rebirthRequest")
+            task.wait(0.05)
+        until rebirthsStat.Value > before or not isRunning
+    end
 end
 
 local function fastRebirthLoop()
-	while isRunning do
-		doRebirth()
-		if isRunning then
-			task.wait(0.2)
-		end
-	end
+    while isRunning do
+        managePets(REP_PETS)
+        doRebirth()
+        task.wait(0.25)
+    end
 end
 
 rebirthTab:AddLabel("")
