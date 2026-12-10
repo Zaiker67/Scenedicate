@@ -198,8 +198,8 @@ local equipPetEvent = replicatedStorage.rEvents.equipPetEvent
 local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
-local MAX_EQUIPPED_PETS = 8 -- Adjust if your game pass / slot count differs
-local EQUIP_DELAY = 0.04
+local MAX_EQUIPPED_PETS = 8
+local EQUIP_DELAY = 0.06
 
 local REP_PETS = {
 	"Swift Samurai",
@@ -215,65 +215,89 @@ local REBIRTH_PETS = {
 
 local activePetGroup = nil
 
-local function unequipAllPets()
-	for _, folder in ipairs(petsFolder:GetChildren()) do
-		if folder:IsA("Folder") then
-			for _, pet in ipairs(folder:GetChildren()) do
-				-- Only unequip if marked equipped (if the game uses a BoolValue/Attribute)
-				local equippedValue = pet:FindFirstChild("Equipped")
-				local isEquipped = (equippedValue and equippedValue:IsA("BoolValue") and equippedValue.Value)
-					or pet:GetAttribute("Equipped") == true
-					or (equippedValue == nil and pet:GetAttribute("Equipped") == nil)
+local function isPetCurrentlyEquipped(pet)
+	local equippedValue = pet:FindFirstChild("Equipped")
+	if equippedValue and equippedValue:IsA("BoolValue") then
+		return equippedValue.Value
+	end
+	local attr = pet:GetAttribute("Equipped")
+	if type(attr) == "boolean" then
+		return attr
+	end
+	return false
+end
 
-				if isEquipped then
-					pcall(function()
-						equipPetEvent:FireServer("unequipPet", pet)
-					end)
-					task.wait(0.02)
-				end
+local function collectAllPets()
+	local list = {}
+	for _, item in ipairs(petsFolder:GetDescendants()) do
+		if item:IsA("Instance") and item.Parent ~= petsFolder then
+			if item:FindFirstChild("Equipped") or item:GetAttribute("Equipped") ~= nil or item:IsA("ObjectValue") or item:IsA("StringValue") or item:IsA("Model") or item:IsA("Folder") then
+				table.insert(list, item)
 			end
+		end
+	end
+	for _, child in ipairs(petsFolder:GetChildren()) do
+		if not child:IsA("Folder") then
+			table.insert(list, child)
+		end
+	end
+	return list
+end
+
+local function getPetContainers()
+	local pets = {}
+	local function scan(parent)
+		for _, obj in ipairs(parent:GetChildren()) do
+			if obj:IsA("Folder") or obj:IsA("Configuration") then
+				scan(obj)
+			else
+				table.insert(pets, obj)
+			end
+		end
+	end
+	scan(petsFolder)
+	return pets
+end
+
+local function unequipAllPets()
+	local pets = getPetContainers()
+	for _, pet in ipairs(pets) do
+		if isPetCurrentlyEquipped(pet) then
+			pcall(function()
+				equipPetEvent:FireServer("unequipPet", pet)
+			end)
+			task.wait(0.03)
 		end
 	end
 end
 
 local function equipPetsByPriority(petPriorityList)
+	local pets = getPetContainers()
 	local equippedCount = 0
-	local equippedNames = {}
+	local usedPets = {}
 
-	-- Iterate through ALL priority names, not just the first match
 	for _, targetName in ipairs(petPriorityList) do
 		if equippedCount >= MAX_EQUIPPED_PETS then
 			break
 		end
 
-		for _, folder in ipairs(petsFolder:GetChildren()) do
-			if folder:IsA("Folder") then
-				for _, pet in ipairs(folder:GetChildren()) do
-					if equippedCount >= MAX_EQUIPPED_PETS then
-						break
-					end
+		for _, pet in ipairs(pets) do
+			if equippedCount >= MAX_EQUIPPED_PETS then
+				break
+			end
 
-					if pet.Name == targetName then
-						local ok = pcall(function()
-							equipPetEvent:FireServer("equipPet", pet)
-						end)
-						if ok then
-							equippedCount += 1
-							equippedNames[targetName] = true
-							task.wait(EQUIP_DELAY)
-						end
-					end
-				end
+			if not usedPets[pet] and pet.Name == targetName then
+				usedPets[pet] = true
+				pcall(function()
+					equipPetEvent:FireServer("equipPet", pet)
+				end)
+				equippedCount += 1
+				task.wait(EQUIP_DELAY)
 			end
 		end
 	end
 
-	local summary = {}
-	for name in pairs(equippedNames) do
-		table.insert(summary, name)
-	end
-
-	return equippedCount > 0, table.concat(summary, ", ")
+	return equippedCount > 0
 end
 
 local function managePets(groupName, petPriorityList, force)
@@ -282,16 +306,11 @@ local function managePets(groupName, petPriorityList, force)
 	end
 
 	unequipAllPets()
-	task.wait(0.1)
+	task.wait(0.15)
 
-	local success, selectedPetNames = equipPetsByPriority(petPriorityList)
-	if success then
-		activePetGroup = groupName
-	else
-		activePetGroup = nil
-	end
-
-	return success, selectedPetNames
+	local success = equipPetsByPriority(petPriorityList)
+	activePetGroup = success and groupName or nil
+	return success
 end
 
 local function doRebirth()
@@ -321,7 +340,7 @@ local function doRebirth()
 		return
 	end
 
-	managePets("rebirth", REBIRTH_PETS, false)
+	managePets("rebirth", REBIRTH_PETS, true)
 	task.wait(0.25)
 
 	local before = rebirthsStat.Value
@@ -337,7 +356,7 @@ local function doRebirth()
 	end
 
 	if isRunning and rebirthsStat.Value > before then
-		managePets("rep", REP_PETS, false)
+		managePets("rep", REP_PETS, true)
 	end
 end
 
@@ -898,79 +917,6 @@ local frameSwitch = settingsTab:AddSwitch("Hide Stat Frames", function(bool)
 	end
 end)
 frameSwitch:Set(false)
-
-settingsTab:AddButton("Anti Lag", function()
-    local player = game.Players.LocalPlayer
-    local playerGui = player:WaitForChild("PlayerGui")
-    local lighting = game:GetService("Lighting")
-
-    for _, gui in pairs(playerGui:GetChildren()) do
-        if gui:IsA("ScreenGui") then
-            gui:Destroy()
-        end
-    end
-
-    local function darkenSky()
-        for _, v in pairs(lighting:GetChildren()) do
-            if v:IsA("Sky") then
-                v:Destroy()
-            end
-        end
-
-        local darkSky = Instance.new("Sky")
-        darkSky.Name = "DarkSky"
-        darkSky.SkyboxBk = "rbxassetid://0"
-        darkSky.SkyboxDn = "rbxassetid://0"
-        darkSky.SkyboxFt = "rbxassetid://0"
-        darkSky.SkyboxLf = "rbxassetid://0"
-        darkSky.SkyboxRt = "rbxassetid://0"
-        darkSky.SkyboxUp = "rbxassetid://0"
-        darkSky.Parent = lighting
-
-        lighting.Brightness = 0
-        lighting.ClockTime = 0
-        lighting.TimeOfDay = "00:00:00"
-        lighting.OutdoorAmbient = Color3.new(0, 0, 0)
-        lighting.Ambient = Color3.new(0, 0, 0)
-        lighting.FogColor = Color3.new(0, 0, 0)
-        lighting.FogEnd = 100
-
-        task.spawn(function()
-            while true do
-                wait(5)
-                if not lighting:FindFirstChild("DarkSky") then
-                    darkSky:Clone().Parent = lighting
-                end
-                lighting.Brightness = 0
-                lighting.ClockTime = 0
-                lighting.OutdoorAmbient = Color3.new(0, 0, 0)
-                lighting.Ambient = Color3.new(0, 0, 0)
-                lighting.FogColor = Color3.new(0, 0, 0)
-                lighting.FogEnd = 100
-            end
-        end)
-    end
-
-    local function removeParticleEffects()
-        for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("ParticleEmitter") then
-                obj:Destroy()
-            end
-        end
-    end
-
-    local function removeLightSources()
-        for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-                obj:Destroy()
-            end
-        end
-    end
-
-    removeParticleEffects()
-    removeLightSources()
-    darkenSky()
-end)
     
 local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
@@ -1139,10 +1085,12 @@ end)
 statPetDropdown:Add("Swift Samurai")
 statPetDropdown:Add("Tribal Overlord")
 
+local settings2Tab = window:AddTab("MiscV2")
+
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
-settingsTab:AddButton("Zero Degrees Bar Lift 1",function()
+settings2Tab:AddButton("Zero Degrees Bar Lift 1",function()
     hrp.CFrame = CFrame.new(-5374.87, 43.50, 10321.76)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -1150,7 +1098,7 @@ settingsTab:AddButton("Zero Degrees Bar Lift 1",function()
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settingsTab:AddButton("Zero Degrees Squat 1",function()
+settings2Tab:AddButton("Zero Degrees Squat 1",function()
     hrp.CFrame = CFrame.new(-5304.28, 43.50, 11121.20)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -1158,12 +1106,87 @@ settingsTab:AddButton("Zero Degrees Squat 1",function()
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settingsTab:AddButton("Zero Degrees Squat 2",function()
+settings2Tab:AddButton("Zero Degrees Squat 2",function()
     hrp.CFrame = CFrame.new(-5099.28, 43.50, 11096.20)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddLabel("")
+
+settings2Tab:AddButton("Anti Lag", function()
+    local player = game.Players.LocalPlayer
+    local playerGui = player:WaitForChild("PlayerGui")
+    local lighting = game:GetService("Lighting")
+
+    for _, gui in pairs(playerGui:GetChildren()) do
+        if gui:IsA("ScreenGui") then
+            gui:Destroy()
+        end
+    end
+
+    local function darkenSky()
+        for _, v in pairs(lighting:GetChildren()) do
+            if v:IsA("Sky") then
+                v:Destroy()
+            end
+        end
+
+        local darkSky = Instance.new("Sky")
+        darkSky.Name = "DarkSky"
+        darkSky.SkyboxBk = "rbxassetid://0"
+        darkSky.SkyboxDn = "rbxassetid://0"
+        darkSky.SkyboxFt = "rbxassetid://0"
+        darkSky.SkyboxLf = "rbxassetid://0"
+        darkSky.SkyboxRt = "rbxassetid://0"
+        darkSky.SkyboxUp = "rbxassetid://0"
+        darkSky.Parent = lighting
+
+        lighting.Brightness = 0
+        lighting.ClockTime = 0
+        lighting.TimeOfDay = "00:00:00"
+        lighting.OutdoorAmbient = Color3.new(0, 0, 0)
+        lighting.Ambient = Color3.new(0, 0, 0)
+        lighting.FogColor = Color3.new(0, 0, 0)
+        lighting.FogEnd = 100
+
+        task.spawn(function()
+            while true do
+                wait(5)
+                if not lighting:FindFirstChild("DarkSky") then
+                    darkSky:Clone().Parent = lighting
+                end
+                lighting.Brightness = 0
+                lighting.ClockTime = 0
+                lighting.OutdoorAmbient = Color3.new(0, 0, 0)
+                lighting.Ambient = Color3.new(0, 0, 0)
+                lighting.FogColor = Color3.new(0, 0, 0)
+                lighting.FogEnd = 100
+            end
+        end)
+    end
+
+    local function removeParticleEffects()
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") then
+                obj:Destroy()
+            end
+        end
+    end
+
+    local function removeLightSources()
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                obj:Destroy()
+            end
+        end
+    end
+
+    removeParticleEffects()
+    removeLightSources()
+    darkenSky()
 end)
 
 local infoTab = window:AddTab("Info")
