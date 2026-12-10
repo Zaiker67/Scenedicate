@@ -17,7 +17,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/PaidLib/raw/commit/3b9e2bab65a64c4b15ad9785bbcbe7ed1a26d4e7/M14Library.lua", true))()
 
-local window = library:AddWindow("M1887 | Fast Farming | Old Pack & New Pack Farm", {
+local window = library:AddWindow("M1887 | Paid Version - Old Pack & New Pack Farm", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.3,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
@@ -199,7 +199,7 @@ local rebirthRemote = replicatedStorage.rEvents.rebirthRemote
 local petsFolder = player:WaitForChild("petsFolder")
 
 local MAX_EQUIPPED_PETS = 8
-local EQUIP_DELAY = 0.06
+local EQUIP_DELAY = 0.08
 
 local REP_PETS = {
 	"Swift Samurai",
@@ -227,23 +227,6 @@ local function isPetCurrentlyEquipped(pet)
 	return false
 end
 
-local function collectAllPets()
-	local list = {}
-	for _, item in ipairs(petsFolder:GetDescendants()) do
-		if item:IsA("Instance") and item.Parent ~= petsFolder then
-			if item:FindFirstChild("Equipped") or item:GetAttribute("Equipped") ~= nil or item:IsA("ObjectValue") or item:IsA("StringValue") or item:IsA("Model") or item:IsA("Folder") then
-				table.insert(list, item)
-			end
-		end
-	end
-	for _, child in ipairs(petsFolder:GetChildren()) do
-		if not child:IsA("Folder") then
-			table.insert(list, child)
-		end
-	end
-	return list
-end
-
 local function getPetContainers()
 	local pets = {}
 	local function scan(parent)
@@ -266,7 +249,7 @@ local function unequipAllPets()
 			pcall(function()
 				equipPetEvent:FireServer("unequipPet", pet)
 			end)
-			task.wait(0.03)
+			task.wait(0.04)
 		end
 	end
 end
@@ -306,10 +289,11 @@ local function managePets(groupName, petPriorityList, force)
 	end
 
 	unequipAllPets()
-	task.wait(0.15)
+	task.wait(0.2)
 
 	local success = equipPetsByPriority(petPriorityList)
 	activePetGroup = success and groupName or nil
+	task.wait(0.15)
 	return success
 end
 
@@ -341,7 +325,7 @@ local function doRebirth()
 	end
 
 	managePets("rebirth", REBIRTH_PETS, true)
-	task.wait(0.25)
+	task.wait(0.35)
 
 	local before = rebirthsStat.Value
 	local attempts = 0
@@ -352,7 +336,7 @@ local function doRebirth()
 		pcall(function()
 			rebirthRemote:InvokeServer("rebirthRequest")
 		end)
-		task.wait(0.05)
+		task.wait(0.08)
 	end
 
 	if isRunning and rebirthsStat.Value > before then
