@@ -1164,25 +1164,63 @@ end)
 
 local infoTab = window:AddTab("Info")
 infoTab:Show()
-infoTab:AddLabel("Made by BossKenzou").TextSize = 17
-infoTab:AddButton("Copy Discord Invite", function()
-    local link = "https://discord.gg/7erXUzr8xK"
-    if setclipboard then
-        setclipboard(link)
-        game.StarterGui:SetCore("SendNotification", {
-            Title = "Link Copied!";
-            Text = "You can continue to Discord now.";
-            Duration = 3;
-        })
-    else
-        game.StarterGui:SetCore("SendNotification", {
-            Title = "Error!";
-            Text = "Clipboard not Supported.";
-            Duration = 3;
-        })
+-- [[ DESIGN SETTINGS ]]
+local function createSeparator()
+    infoTab:AddLabel("━━━━━━━━━━━━━━━━━━━━━━━━━━")
+end
+
+infoTab:AddLabel("Salamat sa Paggamit nito, KUMAG").TextSize = 20
+createSeparator()
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = infoTab:AddLabel("Developer: BossKenzou")
+devLabel.TextSize = 20
+createSeparator()
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
     end
 end)
-infoTab:AddLabel("")
-local wLabel = infoTab:AddLabel("M1887 | Paid Version [V2.0.0]")
-wLabel.TextSize = 30
-wLabel.Font = Enum.Font.LuckiestGuy
+
+infoTab:AddLabel("TikTok: Kenzouu Warfreakkk!").TextSize = 15
+
+-- [[ TIKTOK SECTION ]]
+infoTab:AddLabel("🔗 OFFICIAL TIKTOK ACCOUNT")
+local tiktokBtn = infoTab:AddButton("📋 COPY TIKTOK LINK", function()
+    local link = "https://www.tiktok.com/@officialkenzouu"
+    
+    if setclipboard then
+        setclipboard(link)
+        -- Fancy Notification
+        game.StarterGui:SetCore("SendNotification", {
+            Title = "Link Copied!";
+            Text = "Pa Follow na rin ako sa Tiktok.";
+            Icon = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=79956122844756"; -- Success Icon
+            Duration = 5;
+        })
+    else
+        game:GetService("TestService"):Message("Clipboard not supported.")
+    end
+end)
+
+-- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
+local wLabel = infoTab:AddLabel("🔥 M1887 Paid Version 🔥")
+wLabel.TextSize = 18
+wLabel.Font = Enum.Font.Arcade
+
+-- Pulse & Rainbow Animation for the Footer
+task.spawn(function()
+    local baseSize = 35
+    while task.wait(0.05) do
+        -- Rainbow effect
+        local hue = tick() % 3 / 3
+        wLabel.TextColor3 = Color3.fromHSV(hue, 1, 1)
+        
+        -- Pulsing effect (Lalaki at liliit ng konti)
+        local pulse = math.sin(tick() * 5) * 3
+        wLabel.TextSize = baseSize + pulse
+    end
+end)
