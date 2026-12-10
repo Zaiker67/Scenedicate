@@ -192,8 +192,6 @@ end)
 
 local REP_PETS = {
     "Swift Samurai",
-    "Legendary Boss Pet",
-    "Epic Boss Pet",
     "Omega Overlord",
 }
 
