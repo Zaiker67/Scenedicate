@@ -242,13 +242,17 @@ local function getPetContainers()
 	return pets
 end
 
+local function fireEquipRemote(action, pet)
+	pcall(function()
+		equipPetEvent:FireServer(action, pet)
+	end)
+end
+
 local function unequipAllPets()
 	local pets = getPetContainers()
 	for _, pet in ipairs(pets) do
 		if isPetCurrentlyEquipped(pet) then
-			pcall(function()
-				equipPetEvent:FireServer("unequipPet", pet)
-			end)
+			fireEquipRemote("unequipPet", pet)
 			task.wait(0.04)
 		end
 	end
@@ -271,9 +275,7 @@ local function equipPetsByPriority(petPriorityList)
 
 			if not usedPets[pet] and pet.Name == targetName then
 				usedPets[pet] = true
-				pcall(function()
-					equipPetEvent:FireServer("equipPet", pet)
-				end)
+				fireEquipRemote("equipPet", pet)
 				equippedCount += 1
 				task.wait(EQUIP_DELAY)
 			end
@@ -289,12 +291,24 @@ local function managePets(groupName, petPriorityList, force)
 	end
 
 	unequipAllPets()
-	task.wait(0.2)
+	task.wait(0.25)
 
 	local success = equipPetsByPriority(petPriorityList)
 	activePetGroup = success and groupName or nil
-	task.wait(0.15)
+	task.wait(0.2)
 	return success
+end
+
+local function switchToRebirthPets()
+	activePetGroup = nil
+	unequipAllPets()
+	task.wait(0.25)
+	local ok = equipPetsByPriority(REBIRTH_PETS)
+	if ok then
+		activePetGroup = "rebirth"
+	end
+	task.wait(0.3)
+	return ok
 end
 
 local function doRebirth()
@@ -320,12 +334,11 @@ local function doRebirth()
 		task.wait(0.02)
 	end
 
-	if not isRunning or player.leaderstats.Strength.Value < strengthTarget then
+	if not isRunning then
 		return
 	end
 
-	managePets("rebirth", REBIRTH_PETS, true)
-	task.wait(0.35)
+	switchToRebirthPets()
 
 	local before = rebirthsStat.Value
 	local attempts = 0
@@ -340,6 +353,7 @@ local function doRebirth()
 	end
 
 	if isRunning and rebirthsStat.Value > before then
+		activePetGroup = nil
 		managePets("rep", REP_PETS, true)
 	end
 end
