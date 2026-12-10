@@ -63,8 +63,8 @@ local totalElapsed = 0
 local initialRebirths = rebirthsStat.Value
 local lastPaceUpdate = 0
 
-local serverLabel = rebirthTab:AddLabel("ð Stats:")
-serverLabel.TextSize = 17
+local serverLabel = rebirthTab:AddLabel("Statistics:")
+serverLabel.TextSize = 20
 local timeLabel = rebirthTab:AddLabel("0d 0h 0m 0s - Inactive")
 local paceLabel = rebirthTab:AddLabel("Rebirth Pace: /Hour | /Day | /Week")
 local averagePaceLabel = rebirthTab:AddLabel("Average Rebirth Pace: /Hour | /Day | /Week")
@@ -270,7 +270,7 @@ local function fastRebirthLoop()
 end
 
 rebirthTab:AddLabel("")
-rebirthTab:AddLabel("Rebirthing:").TextSize = 17
+rebirthTab:AddLabel("Rebirthing:").TextSize = 20
 
 rebirthTab:AddSwitch("Fast Rebirth", function(state)
     isRunning = state
@@ -302,7 +302,7 @@ local farmTab = window:AddTab("Fast Farm")
 local strengthStat = leaderstats:WaitForChild("Strength")
 local durabilityStat = player:WaitForChild("Durability")
 
-farmTab:AddLabel("ð Stats:").TextSize = 17
+farmTab:AddLabel("Statistics:").TextSize = 20
 local stopwatchLabel = farmTab:AddLabel("0d 0h 0m 0s - Fast Rep Inactive")
 stopwatchLabel.TextSize = 15
 stopwatchLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
@@ -480,7 +480,7 @@ local function getAdaptiveSpeed(ping)
     end
 end
 
-farmTab.AddTextBox(farmTab, "Rep Speed:", function(inputText)
+farmTab.AddTextBox(farmTab, "Recommended Speed: 20-40", function(inputText)
     local speedValue = tonumber(inputText)
     if speedValue then
         repSpeed = math.clamp(math.floor(speedValue), 1, 1000)
@@ -522,12 +522,9 @@ farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
     end
 end)
 
-farmTab:AddLabel("For me, 20-40 works the best").TextSize = 15
-farmTab:AddLabel("Try Around!")
-
 local settingsTab = window:AddTab("Misc")
 
-settingsTab:AddLabel("ð Better Farming:").TextSize = 17
+settingsTab:AddLabel("Misc 1:").TextSize = 20
 
 local antiAFKSwitch = settingsTab:AddSwitch("Anti-AFK", function(state)
 if state then
@@ -626,22 +623,6 @@ local antiKnockbackSwitch = settingsTab:AddSwitch("Anti Knockback", function(Val
     end
 end):Set(true)
 
-local running = false
-local thread = nil
-
-local sizeSwitch = settingsTab:AddSwitch("Set Size 1", function(bool)
-    running = bool
-    if running then
-        thread = coroutine.create(function()
-            while running do
-                game:GetService("ReplicatedStorage").rEvents.changeSpeedSizeRemote:InvokeServer("changeSize", 1)
-                wait(0.01)
-            end
-        end)
-        coroutine.resume(thread)
-    end
-end)
-
 local posLocked = false
 local lockedPosition = nil
 
@@ -732,7 +713,7 @@ local autoLiftEnabled = false
 ----------------------------------------------------------------------
 
 -- Free Auto Lift Toggle
-settingsTab:AddSwitch("Gamepass Auto Lift", function(state)
+settingsTab:AddSwitch("Auto Lift Gamepass", function(state)
     autoLiftEnabled = state
     localPlayer:SetAttribute("AutoLiftEnabled", autoLiftEnabled)
     
@@ -776,6 +757,12 @@ settingsTab:AddSwitch("Block Trades", function(state)
 	end
 end)
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
 local blockedFrames = {
 	"strengthFrame",
 	"durabilityFrame",
@@ -784,45 +771,88 @@ local blockedFrames = {
 	"goodKarmaFrame",
 }
 
-local frameSwitch = settingsTab:AddSwitch("Hide Stat Frames", function(bool)
+local blockedSet = {}
+for _, name in ipairs(blockedFrames) do
+	blockedSet[name] = true
+end
+
+local activeConnections = {}
+local watchedGuis = {}
+
+local function clearConnections()
+	for _, conn in ipairs(activeConnections) do
+		if conn and conn.Connected then
+			conn:Disconnect()
+		end
+	end
+	table.clear(activeConnections)
+	table.clear(watchedGuis)
+end
+
+local function bindGuiObject(guiObj)
+	if not guiObj:IsA("GuiObject") or not blockedSet[guiObj.Name] then
+		return
+	end
+	if watchedGuis[guiObj] then
+		return
+	end
+	watchedGuis[guiObj] = true
+
+	guiObj.Visible = false
+
+	-- Re-hide immediately if a game LocalScript sets Visible back to true
+	local propConn = guiObj:GetPropertyChangedSignal("Visible"):Connect(function()
+		if guiObj.Visible == true then
+			guiObj.Visible = false
+		end
+	end)
+	table.insert(activeConnections, propConn)
+end
+
+local function scanContainer(root)
+	for _, obj in ipairs(root:GetDescendants()) do
+		bindGuiObject(obj)
+	end
+
+	local addedConn = root.DescendantAdded:Connect(function(descendant)
+		bindGuiObject(descendant)
+	end)
+	table.insert(activeConnections, addedConn)
+end
+
+local function setBlockedFramesVisible(isVisible)
+	for guiObj in pairs(watchedGuis) do
+		if guiObj and guiObj.Parent then
+			guiObj.Visible = isVisible
+		end
+	end
+end
+
+local frameSwitch = settingsTab:AddSwitch("Hide All Frames (Fixed)", function(bool)
+	clearConnections()
+
 	if bool then
-		for _, name in ipairs(blockedFrames) do
-			local frame = replicatedStorage:FindFirstChild(name)
-			if frame and frame:IsA("GuiObject") then
-				frame.Visible = false
-			end
-		end
-
-		if not _G.frameMonitorConnection then
-			_G.frameMonitorConnection = replicatedStorage.ChildAdded:Connect(function(child)
-				for _, name in ipairs(blockedFrames) do
-					if child.Name == name and child:IsA("GuiObject") then
-						child.Visible = false
-					end
-				end
-			end)
-		end
+		-- Scan PlayerGui (and ReplicatedStorage as a fallback if templates live there)
+		scanContainer(playerGui)
+		scanContainer(ReplicatedStorage)
+		setBlockedFramesVisible(false)
 	else
-		for _, name in ipairs(blockedFrames) do
-			local frame = replicatedStorage:FindFirstChild(name)
-			if frame and frame:IsA("GuiObject") then
-				frame.Visible = true
+		-- Restore visibility for tracked frames and re-scan once if needed
+		for _, obj in ipairs(playerGui:GetDescendants()) do
+			if obj:IsA("GuiObject") and blockedSet[obj.Name] then
+				obj.Visible = true
 			end
-		end
-
-		if _G.frameMonitorConnection then
-			_G.frameMonitorConnection:Disconnect()
-			_G.frameMonitorConnection = nil
 		end
 	end
 end)
+
 frameSwitch:Set(false)
     
 local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
 }
 
-settingsTab:AddLabel("ð¥ QoL:").TextSize = 17
+settingsTab:AddLabel("Misc 2:").TextSize = 20
 
 local ProteinEggLabel = settingsTab:AddLabel("Protein Eggs Owned: 0")
 ProteinEggLabel.TextSize = 14
@@ -987,6 +1017,8 @@ statPetDropdown:Add("Tribal Overlord")
 
 local settings2Tab = window:AddTab("MiscV2")
 
+settings2Tab:AddLabel("Machines")
+
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
@@ -1016,7 +1048,48 @@ end)
 
 settings2Tab:AddLabel("")
 
+settings2Tab:AddLabel("Important Things").TextSize = 20
+
 settings2Tab:AddButton("Anti Lag", function()
+    for _, v in pairs(game:GetDescendants()) do
+        if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+            v.Enabled = false
+        end
+    end
+ 
+    local lighting = game:GetService("Lighting")
+    lighting.GlobalShadows = false
+    lighting.FogEnd = 9e9
+    lighting.Brightness = 0
+ 
+    settings().Rendering.QualityLevel = 1
+ 
+    for _, v in pairs(game:GetDescendants()) do
+        if v:IsA("Decal") or v:IsA("Texture") then
+            v.Transparency = 1
+        elseif v:IsA("BasePart") and not v:IsA("MeshPart") then
+            v.Material = Enum.Material.SmoothPlastic
+            if v.Parent and (v.Parent:FindFirstChild("Humanoid") or v.Parent.Parent:FindFirstChild("Humanoid")) then
+            else
+                v.Reflectance = 0
+            end
+        end
+    end
+ 
+    for _, v in pairs(lighting:GetChildren()) do
+        if v:IsA("BlurEffect") or v:IsA("SunRaysEffect") or v:IsA("ColorCorrectionEffect") or v:IsA("BloomEffect") or v:IsA("DepthOfFieldEffect") then
+            v.Enabled = false
+        end
+    end
+ 
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Anti Lag!",
+        Text = "Anti Lag Applied!",
+        Duration = 5
+    })
+end)
+
+settings2Tab:AddButton("Full Optimizer", function()
     local player = game.Players.LocalPlayer
     local playerGui = player:WaitForChild("PlayerGui")
     local lighting = game:GetService("Lighting")
