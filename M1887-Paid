@@ -12,9 +12,9 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/GUI-libraries/raw/branch/main/M1887-Paid.lua", true))()
 
-local window = library:AddWindow("M1887 | Paid Version - Old Pack & New Pack Farm", {
+local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
 	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(450, 450),
+	min_size = Vector2.new(430, 470),
 	can_resize = false,
 })
 
@@ -979,38 +979,77 @@ local spinWheelSwitch = settingsTab:AddSwitch("Spin Fortune Wheel", function(boo
     end
 end)
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MAX_EQUIP_SLOTS = 8
+local equipRunId = 0
 
 local statPetDropdown = settingsTab:AddDropdown("Perk Pet Equip", function(text)
-	local petsFolder = game.Players.LocalPlayer.petsFolder
-	for _, folder in pairs(petsFolder:GetChildren()) do
+	if type(text) ~= "string" or text == "" then
+		return
+	end
+
+	equipRunId += 1
+	local currentRun = equipRunId
+
+	local localPlayer = Players.LocalPlayer
+	local petsFolder = localPlayer and localPlayer:FindFirstChild("petsFolder")
+	local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+	local equipPetEvent = rEvents and rEvents:FindFirstChild("equipPetEvent")
+
+	if not petsFolder or not equipPetEvent then
+		return
+	end
+
+	-- Unequip currently owned pets across all pet subfolders
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if equipRunId ~= currentRun then
+			return
+		end
 		if folder:IsA("Folder") then
-			for _, pet in pairs(folder:GetChildren()) do
-				game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("unequipPet", pet)
+			for _, pet in ipairs(folder:GetChildren()) do
+				equipPetEvent:FireServer("unequipPet", pet)
 			end
 		end
 	end
+
 	task.wait(0.2)
+	if equipRunId ~= currentRun then
+		return
+	end
 
-	local petName = text
+	-- Collect matching pets across all subfolders (not just Unique)
 	local petsToEquip = {}
-
-	for _, pet in pairs(game.Players.LocalPlayer.petsFolder.Unique:GetChildren()) do
-		if pet.Name == petName then
-			table.insert(petsToEquip, pet)
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				if pet.Name == text then
+					table.insert(petsToEquip, pet)
+				end
+			end
 		end
 	end
 
-	for i = 1, math.min(8, #petsToEquip) do
-		game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("equipPet", petsToEquip[i])
+	-- Equip up to MAX_EQUIP_SLOTS matching pets
+	local countToEquip = math.min(MAX_EQUIP_SLOTS, #petsToEquip)
+	for i = 1, countToEquip do
+		if equipRunId ~= currentRun then
+			return
+		end
+		equipPetEvent:FireServer("equipPet", petsToEquip[i])
 		task.wait(0.1)
 	end
 end)
+
 statPetDropdown:Add("Swift Samurai")
+statPetDropdown:Add("Omega Overlord")
+statPetDropdown:Add("Titanium Hydra")
 statPetDropdown:Add("Tribal Overlord")
 
 local settings2Tab = window:AddTab("MiscV2")
 
-settings2Tab:AddLabel("Machines")
+settings2Tab:AddLabel("Machines").TextSize = 20
 
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
@@ -1037,6 +1076,35 @@ settings2Tab:AddButton("Zero Degrees Squat 2",function()
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddLabel("")
+
+settings2Tab:AddLabel("Auto Equip Best Rep Pets").TextSize = 20
+
+function unequipPets()
+    for _, folder in pairs(lp.player.petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in pairs(folder:GetChildren()) do
+                services.replicatedstorage.rEvents.equipPetEvent:FireServer("unequipPet", pet)
+            end
+        end
+    end
+    task.wait(0.1)
+end
+
+function equipPetsByName(name)
+    unequipPets()
+    task.wait(0.01)
+    for _, pet in pairs(lp.player.petsFolder.Unique:GetChildren()) do
+        if pet.Name == name then
+            services.replicatedstorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
+        end
+    end
+end
+
+settings2Tab:AddButton("Equip Best Rep Pets", function()
+    equipBestFarmingPets()
 end)
 
 settings2Tab:AddLabel("")
@@ -1179,10 +1247,11 @@ task.spawn(function()
 end)
 
 infoTab:AddLabel("TikTok: Kenzouu Warfreakkk!").TextSize = 15
+createSeparator()
 
 -- [[ TIKTOK SECTION ]]
-infoTab:AddLabel("🔗 OFFICIAL TIKTOK ACCOUNT")
-local tiktokBtn = infoTab:AddButton("📋 COPY TIKTOK LINK", function()
+infoTab:AddLabel("MY OFFICIAL TIKTOK ACCOUNT")
+local tiktokBtn = infoTab:AddButton("COPY TIKTOK LINK", function()
     local link = "https://www.tiktok.com/@officialkenzouu"
     
     if setclipboard then
@@ -1200,8 +1269,8 @@ local tiktokBtn = infoTab:AddButton("📋 COPY TIKTOK LINK", function()
 end)
 
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
-local wLabel = infoTab:AddLabel("🔥 M1887 Paid Version 🔥")
-wLabel.TextSize = 18
+local wLabel = infoTab:AddLabel("BossKenzou Paid Version")
+wLabel.TextSize = 15
 wLabel.Font = Enum.Font.Arcade
 
 -- Pulse & Rainbow Animation for the Footer
