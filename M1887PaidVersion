@@ -1,8 +1,3 @@
--- This file was deobfuscated by Let's Skid (https://discord.gg/4ZrFcrRMjq)
-
--- GenX | Farming - Muscle Legends
--- Credits: Henne
-
 local players = game:GetService("Players")
 local player = players.LocalPlayer
 
