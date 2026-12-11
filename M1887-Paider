@@ -14,7 +14,7 @@ local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/G
 
 local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
 	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(430, 500),
+	min_size = Vector2.new(430, 520),
 	can_resize = false,
 })
 
@@ -515,9 +515,9 @@ farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
     end
 end)
 
-local settingsTab = window:AddTab("  Misc   ")
+local settingsTab = window:AddTab("     Misc     ")
 
-settingsTab:AddLabel("Misc 1:").TextSize = 20
+settingsTab:AddLabel("------Misc 1------").TextSize = 27
 
 local antiAFKSwitch = settingsTab:AddSwitch("Anti-AFK", function(state)
 if state then
@@ -909,7 +909,7 @@ local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
 }
 
-settingsTab:AddLabel("Misc 2:").TextSize = 20
+settingsTab:AddLabel("------Misc 2------").TextSize = 27
 
 local ProteinEggLabel = settingsTab:AddLabel("Protein Eggs Owned: 0")
 ProteinEggLabel.TextSize = 20
@@ -1046,7 +1046,7 @@ end)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MAX_EQUIP_SLOTS = 8
+local MAX_EQUIP_SLOTS = 12
 local equipRunId = 0
 
 local statPetDropdown = settingsTab:AddDropdown("Perk Pet Equip", function(text)
@@ -1111,7 +1111,7 @@ statPetDropdown:Add("Omega Overlord")
 statPetDropdown:Add("Titanium Hydra")
 statPetDropdown:Add("Tribal Overlord")
 
-local settings2Tab = window:AddTab(" MiscV2 ")
+local settings2Tab = window:AddTab("   MiscV2   ")
 
 settings2Tab:AddLabel("Machines").TextSize = 20
 
@@ -1287,7 +1287,7 @@ settings2Tab:AddButton("Full Optimizer", function()
     darkenSky()
 end)
 
-local infoTab = window:AddTab(" Info ")
+local infoTab = window:AddTab("  Credits  ")
 infoTab:Show()
 -- [[ DESIGN SETTINGS ]]
 local function createSeparator()
@@ -1298,7 +1298,7 @@ infoTab:AddLabel("Salamat sa Paggamit nito, KUMAG").TextSize = 20
 createSeparator()
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Developer: BossKenzou")
+local devLabel = infoTab:AddLabel("Owner: BossKenzou")
 devLabel.TextSize = 20
 createSeparator()
 
