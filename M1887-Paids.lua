@@ -1234,6 +1234,78 @@ settings2Tab:AddButton("Equip Best Rep Pets", function()
     equipBestFarmingPets()
 end)
 
+local equipPetEvent = services.replicatedstorage.rEvents.equipPetEvent
+
+local function isPetEquipped(pet)
+    if pet:GetAttribute("Equipped") == true or pet:GetAttribute("IsEquipped") == true then
+        return true
+    end
+    local equippedVal = pet:FindFirstChild("Equipped") or pet:FindFirstChild("IsEquipped")
+    if equippedVal and equippedVal:IsA("BoolValue") then
+        return equippedVal.Value
+    end
+    return true
+end
+
+function unequipPets()
+    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    for _, folder in ipairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                if isPetEquipped(pet) then
+                    equipPetEvent:FireServer("unequipPet", pet)
+                end
+            end
+        end
+    end
+
+    task.wait(0.1)
+end
+
+function equipPetsByName(names)
+    local targetNames = {}
+    if type(names) == "string" and names ~= "" then
+        targetNames[names] = true
+    elseif type(names) == "table" then
+        for _, name in ipairs(names) do
+            if type(name) == "string" and name ~= "" then
+                targetNames[name] = true
+            end
+        end
+    else
+        return
+    end
+
+    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    unequipPets()
+    task.wait(0.05)
+
+    for _, folder in ipairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                if targetNames[pet.Name] then
+                    equipPetEvent:FireServer("equipPet", pet)
+                end
+            end
+        end
+    end
+end
+
+function equipBestRebirthPets()
+    equipPetsByName({
+        "Tribal Overlord",
+        "Titanium Hydra",
+    })
+end
+
+settings2Tab:AddButton("Equip Best Rebirth Pets", function()
+    equipBestRebirthPets()
+end)
+
 settings2Tab:AddLabel("")
 
 settings2Tab:AddLabel("Important Things").TextSize = 20
