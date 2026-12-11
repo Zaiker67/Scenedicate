@@ -14,7 +14,7 @@ local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/G
 
 local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
 	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(430, 520),
+	min_size = Vector2.new(430, 530),
 	can_resize = false,
 })
 
@@ -1165,6 +1165,69 @@ function equipPetsByName(name)
             services.replicatedstorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
         end
     end
+end
+
+settings2Tab:AddButton("Equip Best Rep Pets", function()
+    equipBestFarmingPets()
+end)
+
+local equipPetEvent = services.replicatedstorage.rEvents.equipPetEvent
+
+local function isPetEquipped(pet)
+    if pet:GetAttribute("Equipped") == true or pet:GetAttribute("IsEquipped") == true then
+        return true
+    end
+    local equippedVal = pet:FindFirstChild("Equipped") or pet:FindFirstChild("IsEquipped")
+    if equippedVal and equippedVal:IsA("BoolValue") then
+        return equippedVal.Value
+    end
+    -- If your game doesn't expose an equipped state on the pet instance, return true
+    -- so unequipPets() still fires for every pet as before.
+    return true
+end
+
+function unequipPets()
+    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    for _, folder in ipairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                if isPetEquipped(pet) then
+                    equipPetEvent:FireServer("unequipPet", pet)
+                end
+            end
+        end
+    end
+
+    task.wait(0.1)
+end
+
+function equipPetsByName(name)
+    if type(name) ~= "string" or name == "" then return end
+
+    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
+    if not petsFolder then return end
+
+    unequipPets()
+    task.wait(0.05)
+
+    for _, folder in ipairs(petsFolder:GetChildren()) do
+        if folder:IsA("Folder") then
+            for _, pet in ipairs(folder:GetChildren()) do
+                if pet.Name == name then
+                    equipPetEvent:FireServer("equipPet", pet)
+                end
+            end
+        end
+    end
+end
+
+function equipBestFarmingPets()
+    equipPetsByName({
+        "Swift Samurai",
+        "Omega Overlord",
+    })
 end
 
 settings2Tab:AddButton("Equip Best Rep Pets", function()
