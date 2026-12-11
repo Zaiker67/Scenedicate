@@ -14,7 +14,7 @@ local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/G
 
 local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
 	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(430, 470),
+	min_size = Vector2.new(430, 500),
 	can_resize = false,
 })
 
@@ -41,7 +41,7 @@ local function deleteAds()
 end
 deleteAds()
 
-local rebirthTab = window:AddTab("Fast Rebirth")
+local rebirthTab = window:AddTab("   Fast Rebirth  ")
 
 local function formatNumber(num)
     if num >= 1e15 then return string.format("%.2fQa", num/1e15) end
@@ -290,7 +290,7 @@ task.spawn(function()
     end
 end)
 
-local farmTab = window:AddTab("Fast Farm")
+local farmTab = window:AddTab("   Fast Farm  ")
 
 local strengthStat = leaderstats:WaitForChild("Strength")
 local durabilityStat = player:WaitForChild("Durability")
@@ -450,7 +450,7 @@ task.spawn(function()
 end)
 
 farmTab:AddLabel("")
-farmTab:AddLabel("â¡ Fast Farm:").TextSize = 17
+farmTab:AddLabel("Fast Farm:").TextSize = 20
 local farmRunning = false
 local repSpeed = 350
 local pingControl = true
@@ -515,7 +515,7 @@ farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
     end
 end)
 
-local settingsTab = window:AddTab("Misc")
+local settingsTab = window:AddTab("  Misc   ")
 
 settingsTab:AddLabel("Misc 1:").TextSize = 20
 
@@ -840,6 +840,70 @@ local frameSwitch = settingsTab:AddSwitch("Hide All Frames (Fixed)", function(bo
 end)
 
 frameSwitch:Set(false)
+
+local lighting = game:GetService("Lighting")
+
+-- Tabla para registrar los tiempos disponibles
+local timeOptions = {
+    "Morning",
+    "Noon",
+    "Afternoon",
+    "Sunset",
+    "Night",
+    "Midnight",
+    "Dawn",
+    "Early Morning"
+}
+
+-- Dropdown
+timeDropdown = settingsTab:AddDropdown("Time Changer", function(selection)
+    -- Reset antes de aplicar
+    lighting.Brightness = 2
+    lighting.FogEnd = 100000
+    lighting.Ambient = Color3.fromRGB(127,127,127)
+
+    if selection == "Morning" then
+        lighting.ClockTime = 6
+        Lighting.Brightness = 2
+        Lighting.Ambient = Color3.fromRGB(200, 200, 255)
+    elseif selection == "Noon" then
+        lighting.ClockTime = 12
+        lighting.Brightness = 3
+        lighting.Ambient = Color3.fromRGB(255, 255, 255)
+    elseif selection == "Afternoon" then
+        lighting.ClockTime = 16
+        lighting.Brightness = 2.5
+        lighting.Ambient = Color3.fromRGB(255, 220, 180)
+    elseif selection == "Sunset" then
+        lighting.ClockTime = 18
+        lighting.Brightness = 2
+        lighting.Ambient = Color3.fromRGB(255, 150, 100)
+        lighting.FogEnd = 500
+    elseif selection == "Nigth" then
+        lighting.ClockTime = 20
+        lighting.Brightness = 1.5
+        lighting.Ambient = Color3.fromRGB(100, 100, 150)
+        lighting.FogEnd = 800
+    elseif selection == "Midnight" then
+        lighting.ClockTime = 0
+        lighting.Brightness = 1
+        lighting.Ambient = Color3.fromRGB(50, 50, 100)
+        lighting.FogEnd = 400
+    elseif selection == "Dawn" then
+        lighting.ClockTime = 4
+        lighting.Brightness = 1.8
+        lighting.Ambient = Color3.fromRGB(180, 180, 220)
+    elseif selection == "Early Morning" then
+        lighting.ClockTime = 2
+        lighting.Brightness = 1.2
+        lighting.Ambient = Color3.fromRGB(100, 120, 180)
+    end
+end)
+
+-- Agregar opciones al dropdown dinÃ¡micamente
+for _, option in ipairs(timeOptions) do
+    timeDropdown:Add(option)
+end
     
 local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
@@ -848,7 +912,7 @@ local PlayerData = {
 settingsTab:AddLabel("Misc 2:").TextSize = 20
 
 local ProteinEggLabel = settingsTab:AddLabel("Protein Eggs Owned: 0")
-ProteinEggLabel.TextSize = 14
+ProteinEggLabel.TextSize = 20
 
 task.spawn(function()
 	while true do
@@ -866,7 +930,7 @@ task.spawn(function()
 end)
 
 local ProteinEggBoostLabel = settingsTab:AddLabel("Protein Egg Boost: 00:00")
-ProteinEggBoostLabel.TextSize = 14
+ProteinEggBoostLabel.TextSize = 20
 
 local function formatTime(seconds)
     local m = math.floor(seconds / 60)
@@ -1047,7 +1111,7 @@ statPetDropdown:Add("Omega Overlord")
 statPetDropdown:Add("Titanium Hydra")
 statPetDropdown:Add("Tribal Overlord")
 
-local settings2Tab = window:AddTab("MiscV2")
+local settings2Tab = window:AddTab(" MiscV2 ")
 
 settings2Tab:AddLabel("Machines").TextSize = 20
 
@@ -1223,7 +1287,7 @@ settings2Tab:AddButton("Full Optimizer", function()
     darkenSky()
 end)
 
-local infoTab = window:AddTab("Info")
+local infoTab = window:AddTab(" Info ")
 infoTab:Show()
 -- [[ DESIGN SETTINGS ]]
 local function createSeparator()
@@ -1270,7 +1334,7 @@ end)
 
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
 local wLabel = infoTab:AddLabel("BossKenzou Paid Version")
-wLabel.TextSize = 15
+wLabel.TextSize = 10
 wLabel.Font = Enum.Font.Arcade
 
 -- Pulse & Rainbow Animation for the Footer
