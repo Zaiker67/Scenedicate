@@ -1171,70 +1171,115 @@ settings2Tab:AddButton("Equip Best Rep Pets", function()
     equipBestFarmingPets()
 end)
 
-local equipPetEvent = services.replicatedstorage.rEvents.equipPetEvent
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local localPlayer = Players.LocalPlayer
+local equipPetEvent = ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("equipPetEvent")
+
+local function getPetsFolder()
+	if not localPlayer then
+		return nil
+	end
+	return localPlayer:FindFirstChild("petsFolder")
+end
 
 local function isPetEquipped(pet)
-    if pet:GetAttribute("Equipped") == true or pet:GetAttribute("IsEquipped") == true then
-        return true
-    end
-    local equippedVal = pet:FindFirstChild("Equipped") or pet:FindFirstChild("IsEquipped")
-    if equippedVal and equippedVal:IsA("BoolValue") then
-        return equippedVal.Value
-    end
-    -- If your game doesn't expose an equipped state on the pet instance, return true
-    -- so unequipPets() still fires for every pet as before.
-    return true
+	if pet:GetAttribute("Equipped") == true or pet:GetAttribute("IsEquipped") == true then
+		return true
+	end
+	local equippedVal = pet:FindFirstChild("Equipped") or pet:FindFirstChild("IsEquipped")
+	if equippedVal and equippedVal:IsA("BoolValue") then
+		return equippedVal.Value
+	end
+	-- If your game doesn't expose an equipped state on the pet instance, return true
+	-- so unequipPets() still fires for every pet as before.
+	return true
+end
+
+local function buildNameSet(names)
+	local nameSet = {}
+	if type(names) == "string" and names ~= "" then
+		nameSet[names] = true
+		return nameSet
+	elseif type(names) == "table" then
+		for _, petName in ipairs(names) do
+			if type(petName) == "string" and petName ~= "" then
+				nameSet[petName] = true
+			end
+		end
+	end
+	return nameSet
 end
 
 function unequipPets()
-    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
-    if not petsFolder then return end
+	local petsFolder = getPetsFolder()
+	if not petsFolder then
+		return
+	end
 
-    for _, folder in ipairs(petsFolder:GetChildren()) do
-        if folder:IsA("Folder") then
-            for _, pet in ipairs(folder:GetChildren()) do
-                if isPetEquipped(pet) then
-                    equipPetEvent:FireServer("unequipPet", pet)
-                end
-            end
-        end
-    end
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				if isPetEquipped(pet) then
+					equipPetEvent:FireServer("unequipPet", pet)
+				end
+			end
+		end
+	end
 
-    task.wait(0.1)
+	task.wait(0.1)
 end
 
-function equipPetsByName(name)
-    if type(name) ~= "string" or name == "" then return end
+function equipPetsByName(names)
+	local targetNames = buildNameSet(names)
+	if next(targetNames) == nil then
+		return
+	end
 
-    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
-    if not petsFolder then return end
+	local petsFolder = getPetsFolder()
+	if not petsFolder then
+		return
+	end
 
-    unequipPets()
-    task.wait(0.05)
+	unequipPets()
+	task.wait(0.05)
 
-    for _, folder in ipairs(petsFolder:GetChildren()) do
-        if folder:IsA("Folder") then
-            for _, pet in ipairs(folder:GetChildren()) do
-                if pet.Name == name then
-                    equipPetEvent:FireServer("equipPet", pet)
-                end
-            end
-        end
-    end
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				if targetNames[pet.Name] then
+					equipPetEvent:FireServer("equipPet", pet)
+				end
+			end
+		end
+	end
 end
 
 function equipBestFarmingPets()
-    equipPetsByName({
-        "Swift Samurai",
-        "Omega Overlord",
-    })
+	equipPetsByName({
+		"Swift Samurai",
+		"Omega Overlord",
+	})
 end
 
 settings2Tab:AddButton("Equip Best Rep Pets", function()
-    equipBestFarmingPets()
+	equipBestFarmingPets()
 end)
 
-local equipPetEvent = services.replicatedstorage.rEvents.equipPetEvent
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+local equipPetEvent = (services and services.replicatedstorage and services.replicatedstorage.rEvents and services.replicatedstorage.rEvents.equipPetEvent)
+    or ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("equipPetEvent")
+
+local function getPetsFolder()
+    if not LocalPlayer then
+        return nil
+    end
+    return LocalPlayer:FindFirstChild("petsFolder")
+end
 
 local function isPetEquipped(pet)
     if pet:GetAttribute("Equipped") == true or pet:GetAttribute("IsEquipped") == true then
@@ -1244,12 +1289,14 @@ local function isPetEquipped(pet)
     if equippedVal and equippedVal:IsA("BoolValue") then
         return equippedVal.Value
     end
-    return true
+    return false
 end
 
 function unequipPets()
-    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
-    if not petsFolder then return end
+    local petsFolder = getPetsFolder()
+    if not petsFolder then
+        return
+    end
 
     for _, folder in ipairs(petsFolder:GetChildren()) do
         if folder:IsA("Folder") then
@@ -1278,8 +1325,10 @@ function equipPetsByName(names)
         return
     end
 
-    local petsFolder = lp and lp.player and lp.player:FindFirstChild("petsFolder")
-    if not petsFolder then return end
+    local petsFolder = getPetsFolder()
+    if not petsFolder then
+        return
+    end
 
     unequipPets()
     task.wait(0.05)
