@@ -12,9 +12,9 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/GUI-libraries/raw/branch/main/M1887-Paid.lua", true))()
 
-local window = library:AddWindow("BossKenzou | Paid Version - Old&New Pack Farm", {
+local window = library:AddWindow("NightFall Clan | Private Script", {
 	main_color = Color3.fromRGB(0, 0, 0),
-	min_size = Vector2.new(430, 530),
+	min_size = Vector2.new(430, 540),
 	can_resize = false,
 })
 
@@ -188,11 +188,13 @@ end)
 local REP_PETS = {
     "Swift Samurai",
     "Omega Overlord",
+	"Inferno Drake",
 }
 
 local REBIRTH_PETS = {
     "Tribal Overlord",
     "Titanium Hydra",
+	"Eclipse Devourer",
 }
 
 local function isInList(name, list)
@@ -1108,7 +1110,9 @@ end)
 
 statPetDropdown:Add("Swift Samurai")
 statPetDropdown:Add("Omega Overlord")
+statPetDropdown:Add("Inferno Drake")
 statPetDropdown:Add("Titanium Hydra")
+statPetDropdown:Add("Eclipse Devourer")
 statPetDropdown:Add("Tribal Overlord")
 
 local settings2Tab = window:AddTab("   MiscV2   ")
@@ -1478,11 +1482,23 @@ local function createSeparator()
     infoTab:AddLabel("━━━━━━━━━━━━━━━━━━━━━━━━━━")
 end
 
-infoTab:AddLabel("Salamat sa Paggamit nito, KUMAG").TextSize = 20
+infoTab:AddLabel("Only NF Clan can access this script").TextSize = 18
 createSeparator()
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Owner: BossKenzou")
+local devLabel = infoTab:AddLabel("Owner: SherylJesslyn")
+devLabel.TextSize = 20
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
+    end
+end)
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = infoTab:AddLabel("MainLeader: NF_eyuns")
 devLabel.TextSize = 20
 createSeparator()
 
@@ -1494,20 +1510,20 @@ task.spawn(function()
     end
 end)
 
-infoTab:AddLabel("TikTok: Kenzouu Warfreakkk!").TextSize = 15
+infoTab:AddLabel("My TikTok Account: its_jesslyn 🫶").TextSize = 15
 createSeparator()
 
 -- [[ TIKTOK SECTION ]]
 infoTab:AddLabel("MY OFFICIAL TIKTOK ACCOUNT")
 local tiktokBtn = infoTab:AddButton("COPY TIKTOK LINK", function()
-    local link = "https://www.tiktok.com/@officialkenzouu"
+    local link = "https://www.tiktok.com/@ashzx6"
     
     if setclipboard then
         setclipboard(link)
         -- Fancy Notification
         game.StarterGui:SetCore("SendNotification", {
             Title = "Link Copied!";
-            Text = "Pa Follow na rin ako sa Tiktok.";
+            Text = "Pa follow sa tiktok! Labyu.";
             Icon = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=79956122844756"; -- Success Icon
             Duration = 5;
         })
@@ -1517,7 +1533,7 @@ local tiktokBtn = infoTab:AddButton("COPY TIKTOK LINK", function()
 end)
 
 -- [[ FOOTER SECTION - THE "ON TOP" ANIMATION ]]
-local wLabel = infoTab:AddLabel("BossKenzou Paid Version")
+local wLabel = infoTab:AddLabel("NightFall OnTop")
 wLabel.TextSize = 10
 wLabel.Font = Enum.Font.Arcade
 
