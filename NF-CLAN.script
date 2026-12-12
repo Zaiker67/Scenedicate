@@ -64,14 +64,14 @@ local timeLabel = rebirthTab:AddLabel("0d 0h 0m 0s - Inactive")
 local paceLabel = rebirthTab:AddLabel("Rebirth Pace: /Hour | /Day | /Week")
 local averagePaceLabel = rebirthTab:AddLabel("Average Rebirth Pace: /Hour | /Day | /Week")
 
-paceLabel.TextSize = 15
-averagePaceLabel.TextSize = 15
+paceLabel.TextSize = 20
+averagePaceLabel.TextSize = 20
 
-timeLabel.TextSize = 15
+timeLabel.TextSize = 20
 timeLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local rebirthsStatsLabel = rebirthTab:AddLabel("Rebirths: "..formatNumber(rebirthsStat.Value).." | Gained: 0")
-rebirthsStatsLabel.TextSize = 15
+rebirthsStatsLabel.TextSize = 20
 
 local lastRebirthTime = tick()
 local lastRebirthValue = rebirthsStat.Value
@@ -299,24 +299,24 @@ local durabilityStat = player:WaitForChild("Durability")
 
 farmTab:AddLabel("Statistics:").TextSize = 20
 local stopwatchLabel = farmTab:AddLabel("0d 0h 0m 0s - Fast Rep Inactive")
-stopwatchLabel.TextSize = 15
+stopwatchLabel.TextSize = 20
 stopwatchLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local projectedStrengthLabel = farmTab:AddLabel("Strength: /Hour | /Day | /Week")
-projectedStrengthLabel.TextSize = 15
+projectedStrengthLabel.TextSize = 20
 local averageStrengthLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageStrengthLabel.TextSize = 15
+averageStrengthLabel.TextSize = 20
 farmTab:AddLabel("")
 local projectedDurabilityLabel = farmTab:AddLabel("Dura: /Hour | /Day | /Week")
-projectedDurabilityLabel.TextSize = 15
+projectedDurabilityLabel.TextSize = 20
 local averageDurabilityLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageDurabilityLabel.TextSize = 15
+averageDurabilityLabel.TextSize = 20
 farmTab:AddLabel("")
 
 local strengthLabel = farmTab:AddLabel("Strength: " .. formatNumber(strengthStat.Value) .. " | Gained: 0")
-strengthLabel.TextSize = 15
+strengthLabel.TextSize = 20
 local durabilityLabel = farmTab:AddLabel("Durability: " .. formatNumber(durabilityStat.Value) .. " | Gained: 0")
-durabilityLabel.TextSize = 15
+durabilityLabel.TextSize = 20
 
 local startTime = 0
 local pausedElapsedTime = 0
@@ -1524,7 +1524,7 @@ local tiktokBtn = infoTab:AddButton("COPY TIKTOK LINK", function()
         game.StarterGui:SetCore("SendNotification", {
             Title = "Link Copied!";
             Text = "Pa follow sa tiktok! Labyu.";
-            Icon = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=79956122844756"; -- Success Icon
+            Icon = "https://www.roblox.com/Thumbs/Asset.ashx?width=420&height=420&assetId=79497477420812"; -- Success Icon
             Duration = 5;
         })
     else
