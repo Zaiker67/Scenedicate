@@ -506,14 +506,19 @@ local function startAutoRep()
     end
 end
 
-farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
+local repThread = nil
+
+farmTab:AddSwitch("Fast Rep", function(isEnabled)
     farmRunning = isEnabled
     if farmRunning then
         runFastRep = true
-        task.spawn(startAutoRep)
-    else 
+        repThread = task.spawn(startAutoRep)
+    else
         runFastRep = false
-        task.cancel(startAutoRep)
+        if repThread then
+            task.cancel(repThread)
+            repThread = nil
+        end
     end
 end)
 
