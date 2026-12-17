@@ -3,14 +3,33 @@
 -- GenX | Farming - Muscle Legends
 -- Credits: Henne
 
+
 local players = game:GetService("Players")
 local player = players.LocalPlayer
 
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local replicatedStorage = game:GetService("ReplicatedStorage")
-local muscleEvent = player:WaitForChild("muscleEvent")
-local leaderstats = player:WaitForChild("leaderstats")
-local rebirthsStat = leaderstats:WaitForChild("Rebirths")
+
+local muscleEvent = player:WaitForChild("muscleEvent", 15)
+local leaderstats = player:WaitForChild("leaderstats", 15)
+
+if not muscleEvent then
+    warn("NightFall: muscleEvent not found!")
+    return
+end
+
+if not leaderstats then
+    warn("NightFall: leaderstats not found!")
+    return
+end
+
+local rebirthsStat = leaderstats:WaitForChild("Rebirths", 15)
+
+if not rebirthsStat then
+    warn("NightFall: Rebirths not found!")
+    return
+end
+
 local displayName = player.DisplayName
 local virtualUser = game:GetService("VirtualUser")
 local lighting = game:GetService("Lighting")
