@@ -10,36 +10,7 @@ local displayName = player.DisplayName
 local virtualUser = game:GetService("VirtualUser")
 local lighting = game:GetService("Lighting")
 
-local url = "https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test"
-
-local okHttp, body = pcall(function()
-    return game:HttpGet(url, true)
-end)
-
-if not okHttp or type(body) ~= "string" or #body == 0 then
-    warn("HttpGet failed:", body)
-    return
-end
-
--- Quick check to make sure we got Lua, not HTML
-if body:match("^%s*<!DOCTYPE") or body:match("^%s*<html") then
-    warn("URL returned HTML instead of raw Lua")
-    return
-end
-
-local fn, loadErr = loadstring(body)
-if not fn then
-    warn("loadstring syntax error:", loadErr)
-    return
-end
-
-local okRun, library = pcall(fn)
-if not okRun then
-    warn("Library runtime error:", library)
-    return
-end
-
-print("Loaded library:", typeof(library), library)
+local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test.lua"))()
 
 local window = library:AddWindow("NightFall Clan | Private Script", {
 	main_color = Color3.fromRGB(0, 0, 0),
