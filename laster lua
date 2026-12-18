@@ -41,7 +41,6 @@ end
 
 print("Loaded library:", typeof(library), library)
 
-
 local window = library:AddWindow("NightFall Clan | Private Script", {
 	main_color = Color3.fromRGB(0, 0, 0),
 	min_size = Vector2.new(430, 540),
