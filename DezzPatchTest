@@ -14,9 +14,9 @@ Player.Idled:Connect(preventAFK)
 
 
 
-local library = loadstring(game:HttpGet("https://pastebin.com/raw/Wbv9FYv2", true))()
+local library = loadstring(game:HttpGet("https://codeberg.org/PRUEBACUENTAZEUS/GUI-libraries/raw/branch/main/DEZZ-LIB-TEST", true))()
 
-local window = library:AddWindow("OMEGADEZZ HUB | PAID Ultra Premium / By HonnyDezz | Cracked By TPX_SynixXLuna", {
+local window = library:AddWindow("OMEGADEZZ HUB | PAID Ultra Premium / By HonnyDezz | Patched By Code5yndicate", {
     main_color = Color3.fromRGB(0, 0, 255),
     min_size = Vector2.new(650, 870),
     can_resize = true,
@@ -41,7 +41,7 @@ local Stats = game:GetService("Stats")
 local LocalPlayer = Players.LocalPlayer
 
 -- Configuración
-local PET_NAME = "Swift Samurai"
+local PET_NAME = "Winter Seraph"
 local ROCK_NAME = "Rock5M"
 local PROTEIN_EGG_NAME = "ProteinEgg"
 local PROTEIN_EGG_INTERVAL = 30 * 60
@@ -168,7 +168,7 @@ local Stats = game:GetService("Stats")
 local LocalPlayer = Players.LocalPlayer
 
 -- Configuración
-local PET_NAME = "Swift Samurai"
+local PET_NAME = "Winter Seraph"
 local ROCK_NAME = "Rock5M"
 local PROTEIN_EGG_NAME = "ProteinEgg"
 local PROTEIN_EGG_INTERVAL = 30 * 60
@@ -449,8 +449,8 @@ AutoFarm:AddButton("Full Optimization", function()
 end)
 
 
-AutoFarm:AddButton("Equip Swift Samurai", function()
-    print("Botón presionado: equipando 8 Swift Samurai")
+AutoFarm:AddButton("Equip Winter Seraph", function()
+    print("Botón presionado: equipando 8 Winter Seraph")
 
     local LocalPlayer = game:GetService("Players").LocalPlayer
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -468,16 +468,16 @@ AutoFarm:AddButton("Equip Swift Samurai", function()
     end
     task.wait(0.1)
 
-    -- Ahora equipamos máximo 8 "Swift Samurai"
+    -- Ahora equipamos máximo 12 "Swift Samurai"
     local equipped = 0
-    local maxEquip = 8
+    local maxEquip = 12
     for _, folder in pairs(petsFolder:GetChildren()) do
         if folder:IsA("Folder") then
             for _, pet in pairs(folder:GetChildren()) do
-                if pet.Name == "Swift Samurai" then
+                if pet.Name == "Winter Seraph" then
                     ReplicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
                     equipped += 1
-                    print("Equipado Swift Samurai #" .. equipped)
+                    print("Equipado Winter Seraph #" .. equipped)
 
                     if equipped >= maxEquip then
                         return -- salir cuando ya haya 8 equipados
@@ -566,19 +566,34 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
--- Configuración de mascotas
-local FarmPet = "Swift Samurai"
-local RebirthPet = "Tribal Overlord"
+local FarmPets = {
+    "Winter Seraph"
+}
 
--- Funciones para equipar/unequipar
-local function equipPetByName(name)
+local RebirthPets = {
+    "Tribal Overlord",
+    "Titanium Hydra",
+    "Eclipse Devourer"
+}
+
+local function equipPetsByList(petList)
     local petsFolder = LocalPlayer:FindFirstChild("petsFolder")
     if not petsFolder then return end
-    for _, folder in pairs(petsFolder:GetChildren()) do
-        if folder:IsA("Folder") then
-            for _, pet in pairs(folder:GetChildren()) do
-                if pet.Name == name then
-                    ReplicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
+
+    local equippedCount = 0
+    local maxPets = 8
+
+    for _, targetName in ipairs(petList) do
+        for _, folder in pairs(petsFolder:GetChildren()) do
+            if folder:IsA("Folder") then
+                for _, pet in pairs(folder:GetChildren()) do
+                    if string.lower(pet.Name) == string.lower(targetName) then
+                        ReplicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
+                        equippedCount = equippedCount + 1
+                        if equippedCount >= maxPets then
+                            return
+                        end
+                    end
                 end
             end
         end
@@ -595,7 +610,7 @@ local function unequipAllPets()
             end
         end
     end
-    task.wait(0.1)
+    task.wait(0.15)
 end
 
 local function getGoldenRebirthCount()
@@ -616,7 +631,6 @@ local function getStrengthRequiredForRebirth()
     return math.floor(baseStrength)
 end
 
--- Switch en la library
 fastStrengthFolder:AddSwitch("Fast Rebirth", function(state)
     getgenv().AutoFarming = state
 
@@ -626,11 +640,9 @@ fastStrengthFolder:AddSwitch("Fast Rebirth", function(state)
         task.spawn(function()
             while getgenv().AutoFarming do
                 local requiredStrength = getStrengthRequiredForRebirth()
-                print("Necesario para renacer:", requiredStrength)
 
-                -- Fase de farmeo
                 unequipAllPets()
-                equipPetByName(FarmPet)
+                equipPetsByList(FarmPets)
 
                 while LocalPlayer.leaderstats.Strength.Value < requiredStrength and getgenv().AutoFarming do
                     for _ = 1, 10 do
@@ -641,26 +653,24 @@ fastStrengthFolder:AddSwitch("Fast Rebirth", function(state)
 
                 if not getgenv().AutoFarming then break end
 
-                -- Fase de renacimiento
                 unequipAllPets()
-                equipPetByName(RebirthPet)
+                equipPetsByList(RebirthPets)
+                task.wait(0.1)
 
                 local oldRebirths = LocalPlayer.leaderstats.Rebirths.Value
                 repeat
                     ReplicatedStorage.rEvents.rebirthRemote:InvokeServer("rebirthRequest")
                     task.wait(0.1)
                 until LocalPlayer.leaderstats.Rebirths.Value > oldRebirths or not getgenv().AutoFarming
-
-                print("Renacimiento hecho. Reiniciando ciclo.")
             end
 
             print("🛑 AutoFarming DETENIDO")
         end)
-
     else
         warn("🛑 AutoFarming DESACTIVADO")
     end
 end)
+
 local rebirthFolder = AutoFarm:AddFolder("Rebiths Without Packs")
 
 -- Guardar objetivo de rebirths
