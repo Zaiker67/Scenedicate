@@ -1,8 +1,3 @@
--- This file was deobfuscated by Let's Skid (https://discord.gg/4ZrFcrRMjq)
-
--- GenX | Farming - Muscle Legends
--- Credits: Henne
-
 local players = game:GetService("Players")
 local player = players.LocalPlayer
 
@@ -23,7 +18,7 @@ local window = library:AddWindow("NightFall Clan | Private Script", {
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
 	background_transparency = 0.1,
 	main_color = Color3.fromRGB(255, 255, 255),
-	min_size = Vector2.new(430, 530),
+	min_size = Vector2.new(430, 315),
 	can_resize = false,
 })
 
@@ -67,7 +62,7 @@ local totalElapsed = 0
 local initialRebirths = rebirthsStat.Value
 local lastPaceUpdate = 0
 
-local serverLabel = rebirthTab:AddLabel("ð Stats:")
+local serverLabel = rebirthTab:AddLabel("Status:")
 serverLabel.TextSize = 17
 local timeLabel = rebirthTab:AddLabel("0d 0h 0m 0s - Inactive")
 local paceLabel = rebirthTab:AddLabel("Rebirth Pace: /Hour | /Day | /Week")
@@ -101,7 +96,7 @@ local function updateUI(forceUpdate)
     local minutes = math.floor((elapsed % 3600) / 60)
     local seconds = math.floor(elapsed % 60)
     
-    local statusText = isRunning and "Rebirthing" or (elapsed > 0 and "Rebirthing Paused" or "Fast Reb Inactive")
+    local statusText = isRunning and "Rebirthing" or (elapsed > 0 and "Rebirthing Paused" or "Fast Rebirth Inactive")
     timeLabel.Text = string.format("%dd %dh %dm %ds - %s", days, hours, minutes, seconds, statusText)
     
     if isRunning then
@@ -244,7 +239,7 @@ local function fastRebirthLoop()
 end
 
 rebirthTab:AddLabel("")
-rebirthTab:AddLabel("ðï¸ Rebirth:").TextSize = 17
+rebirthTab:AddLabel("Rebirthing:").TextSize = 18
 
 rebirthTab:AddSwitch("Fast Rebirth", function(state)
     isRunning = state
@@ -271,31 +266,31 @@ task.spawn(function()
     end
 end)
 
-local farmTab = window:AddTab("Fast Farm")
+local farmTab = window:AddTab("Fast Strength")
 
 local strengthStat = leaderstats:WaitForChild("Strength")
 local durabilityStat = player:WaitForChild("Durability")
 
-farmTab:AddLabel("ð Stats:").TextSize = 17
+farmTab:AddLabel("Gains:").TextSize = 18
 local stopwatchLabel = farmTab:AddLabel("0d 0h 0m 0s - Fast Rep Inactive")
-stopwatchLabel.TextSize = 15
+stopwatchLabel.TextSize = 16
 stopwatchLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
 
 local projectedStrengthLabel = farmTab:AddLabel("Strength: /Hour | /Day | /Week")
-projectedStrengthLabel.TextSize = 15
+projectedStrengthLabel.TextSize = 16
 local averageStrengthLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageStrengthLabel.TextSize = 15
+averageStrengthLabel.TextSize = 16
 farmTab:AddLabel("")
 local projectedDurabilityLabel = farmTab:AddLabel("Dura: /Hour | /Day | /Week")
-projectedDurabilityLabel.TextSize = 15
+projectedDurabilityLabel.TextSize = 16
 local averageDurabilityLabel = farmTab:AddLabel("Average: /Hour | /Day | /Week")
-averageDurabilityLabel.TextSize = 15
+averageDurabilityLabel.TextSize = 16
 farmTab:AddLabel("")
 
 local strengthLabel = farmTab:AddLabel("Strength: " .. formatNumber(strengthStat.Value) .. " | Gained: 0")
-strengthLabel.TextSize = 15
+strengthLabel.TextSize = 16
 local durabilityLabel = farmTab:AddLabel("Durability: " .. formatNumber(durabilityStat.Value) .. " | Gained: 0")
-durabilityLabel.TextSize = 15
+durabilityLabel.TextSize = 16
 
 local startTime = 0
 local pausedElapsedTime = 0
@@ -431,7 +426,7 @@ task.spawn(function()
 end)
 
 farmTab:AddLabel("")
-farmTab:AddLabel("â¡ Fast Farm:").TextSize = 17
+farmTab:AddLabel("Start Fast Farm:").TextSize = 18
 local farmRunning = false
 local repSpeed = 350
 local pingControl = true
@@ -454,7 +449,7 @@ local function getAdaptiveSpeed(ping)
     end
 end
 
-farmTab.AddTextBox(farmTab, "Rep Speed:", function(inputText)
+farmTab.AddTextBox(farmTab, "Recommended Speed: 40", function(inputText)
     local speedValue = tonumber(inputText)
     if speedValue then
         repSpeed = math.clamp(math.floor(speedValue), 1, 1000)
@@ -496,22 +491,19 @@ farmTab.AddSwitch(farmTab, "Fast Rep", function(isEnabled)
     end
 end)
 
-farmTab:AddLabel("For me, 20-40 works the best").TextSize = 15
-farmTab:AddLabel("Try Around!")
+local settingsTab = window:AddTab("Miscellaneous")
 
-local settingsTab = window:AddTab("Misc")
-
-settingsTab:AddLabel("ð Better Farming:").TextSize = 17
+settingsTab:AddLabel("Misc 1").TextSize = 20
 
 local running = false
 local thread = nil
 
-local sizeSwitch = settingsTab:AddSwitch("Set Size 1", function(bool)
+local sizeSwitch = settingsTab:AddSwitch("Set Size 2", function(bool)
     running = bool
     if running then
         thread = coroutine.create(function()
             while running do
-                game:GetService("ReplicatedStorage").rEvents.changeSpeedSizeRemote:InvokeServer("changeSize", 1)
+                game:GetService("ReplicatedStorage").rEvents.changeSpeedSizeRemote:InvokeServer("changeSize", 2)
                 wait(0.01)
             end
         end)
@@ -637,85 +629,12 @@ local frameSwitch = settingsTab:AddSwitch("Hide Stat Frames", function(bool)
 	end
 end)
 frameSwitch:Set(false)
-
-settingsTab:AddButton("Anti Lag", function()
-    local player = game.Players.LocalPlayer
-    local playerGui = player:WaitForChild("PlayerGui")
-    local lighting = game:GetService("Lighting")
-
-    for _, gui in pairs(playerGui:GetChildren()) do
-        if gui:IsA("ScreenGui") then
-            gui:Destroy()
-        end
-    end
-
-    local function darkenSky()
-        for _, v in pairs(lighting:GetChildren()) do
-            if v:IsA("Sky") then
-                v:Destroy()
-            end
-        end
-
-        local darkSky = Instance.new("Sky")
-        darkSky.Name = "DarkSky"
-        darkSky.SkyboxBk = "rbxassetid://0"
-        darkSky.SkyboxDn = "rbxassetid://0"
-        darkSky.SkyboxFt = "rbxassetid://0"
-        darkSky.SkyboxLf = "rbxassetid://0"
-        darkSky.SkyboxRt = "rbxassetid://0"
-        darkSky.SkyboxUp = "rbxassetid://0"
-        darkSky.Parent = lighting
-
-        lighting.Brightness = 0
-        lighting.ClockTime = 0
-        lighting.TimeOfDay = "00:00:00"
-        lighting.OutdoorAmbient = Color3.new(0, 0, 0)
-        lighting.Ambient = Color3.new(0, 0, 0)
-        lighting.FogColor = Color3.new(0, 0, 0)
-        lighting.FogEnd = 100
-
-        task.spawn(function()
-            while true do
-                wait(5)
-                if not lighting:FindFirstChild("DarkSky") then
-                    darkSky:Clone().Parent = lighting
-                end
-                lighting.Brightness = 0
-                lighting.ClockTime = 0
-                lighting.OutdoorAmbient = Color3.new(0, 0, 0)
-                lighting.Ambient = Color3.new(0, 0, 0)
-                lighting.FogColor = Color3.new(0, 0, 0)
-                lighting.FogEnd = 100
-            end
-        end)
-    end
-
-    local function removeParticleEffects()
-        for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("ParticleEmitter") then
-                obj:Destroy()
-            end
-        end
-    end
-
-    local function removeLightSources()
-        for _, obj in pairs(workspace:GetDescendants()) do
-            if obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
-                obj:Destroy()
-            end
-        end
-    end
-
-    removeParticleEffects()
-    removeLightSources()
-    darkenSky()
-end)
     
 local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
 }
 
-settingsTab:AddLabel("ð¥ QoL:").TextSize = 17
+settingsTab:AddLabel("QoL:").TextSize = 17
 
 local ProteinEggLabel = settingsTab:AddLabel("Protein Eggs Owned: 0")
 ProteinEggLabel.TextSize = 14
@@ -864,10 +783,12 @@ end)
 statPetDropdown:Add("Swift Samurai")
 statPetDropdown:Add("Tribal Overlord")
 
+local settings2Tab = window:AddTab("Important")
+
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
-settingsTab:AddButton("Jungle Lift",function()
+settings2Tab:AddButton("Jungle Lift",function()
     hrp.CFrame = CFrame.new(-8642.396484375, 6.7980651855, 2086.1030273)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -875,7 +796,7 @@ settingsTab:AddButton("Jungle Lift",function()
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settingsTab:AddButton("Jungle Squat",function()
+settings2Tab:AddButton("Jungle Squat",function()
     hrp.CFrame = CFrame.new(-8371.43359375, 6.79806327, 2858.88525390)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -883,29 +804,124 @@ settingsTab:AddButton("Jungle Squat",function()
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
+settings2Tab:AddLabel("Smoothness")
+
+settings2Tab:AddButton("Anti Lag", function()
+    local player = game.Players.LocalPlayer
+    local playerGui = player:WaitForChild("PlayerGui")
+    local lighting = game:GetService("Lighting")
+
+    for _, gui in pairs(playerGui:GetChildren()) do
+        if gui:IsA("ScreenGui") then
+            gui:Destroy()
+        end
+    end
+
+    local function darkenSky()
+        for _, v in pairs(lighting:GetChildren()) do
+            if v:IsA("Sky") then
+                v:Destroy()
+            end
+        end
+
+        local darkSky = Instance.new("Sky")
+        darkSky.Name = "DarkSky"
+        darkSky.SkyboxBk = "rbxassetid://0"
+        darkSky.SkyboxDn = "rbxassetid://0"
+        darkSky.SkyboxFt = "rbxassetid://0"
+        darkSky.SkyboxLf = "rbxassetid://0"
+        darkSky.SkyboxRt = "rbxassetid://0"
+        darkSky.SkyboxUp = "rbxassetid://0"
+        darkSky.Parent = lighting
+
+        lighting.Brightness = 0
+        lighting.ClockTime = 0
+        lighting.TimeOfDay = "00:00:00"
+        lighting.OutdoorAmbient = Color3.new(0, 0, 0)
+        lighting.Ambient = Color3.new(0, 0, 0)
+        lighting.FogColor = Color3.new(0, 0, 0)
+        lighting.FogEnd = 100
+
+        task.spawn(function()
+            while true do
+                wait(5)
+                if not lighting:FindFirstChild("DarkSky") then
+                    darkSky:Clone().Parent = lighting
+                end
+                lighting.Brightness = 0
+                lighting.ClockTime = 0
+                lighting.OutdoorAmbient = Color3.new(0, 0, 0)
+                lighting.Ambient = Color3.new(0, 0, 0)
+                lighting.FogColor = Color3.new(0, 0, 0)
+                lighting.FogEnd = 100
+            end
+        end)
+    end
+
+    local function removeParticleEffects()
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("ParticleEmitter") then
+                obj:Destroy()
+            end
+        end
+    end
+
+    local function removeLightSources()
+        for _, obj in pairs(workspace:GetDescendants()) do
+            if obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then
+                obj:Destroy()
+            end
+        end
+    end
+
+    removeParticleEffects()
+    removeLightSources()
+    darkenSky()
+end)
+
 local infoTab = window:AddTab("Info")
 infoTab:Show()
-infoTab:AddLabel("Made by Henne").TextSize = 17
-infoTab:AddLabel("Contact: Henne @imhenne").TextSize = 17
-infoTab:AddLabel("Main Owner: ValtroxqDev") .TextSize = 17
-infoTab:AddButton("Copy Discord Invite", function()
-    local link = "https://discord.gg/7erXUzr8xK"
-    if setclipboard then
-        setclipboard(link)
-        game.StarterGui:SetCore("SendNotification", {
-            Title = "Link Copied!";
-            Text = "You can continue to Discord now.";
-            Duration = 3;
-        })
-    else
-        game.StarterGui:SetCore("SendNotification", {
-            Title = "Error!";
-            Text = "Clipboard not Supported.";
-            Duration = 3;
-        })
+-- [[ DESIGN SETTINGS ]]
+local function createSeparator()
+    infoTab:AddLabel("━━━━━━━━━━━━━━━━━━━━━━━━━━")
+end
+
+infoTab:AddLabel("WELCOME TO NIGHTFALL CLAN").TextSize = 18
+createSeparator()
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = infoTab:AddLabel("Script Founder: Akirah Jesslyn")
+devLabel.TextSize = 20
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
     end
 end)
-infoTab:AddLabel("")
-local wLabel = infoTab:AddLabel("GenX Script [V2.0.0]")
-wLabel.TextSize = 30
-wLabel.Font = Enum.Font.Arcade
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = infoTab:AddLabel("Helper: PatriShanly")
+devLabel.TextSize = 20
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
+    end
+end)
+
+-- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
+local devLabel = infoTab:AddLabel("MainLeader: NF_eyuns")
+devLabel.TextSize = 20
+createSeparator()
+
+-- Rainbow Script for Owner Label
+task.spawn(function()
+    while task.wait() do
+        local hue = tick() % 5 / 5 -- Bilis ng rainbow (5 seconds cycle)
+        devLabel.TextColor3 = Color3.fromHSV(hue, 0.8, 1)
+    end
+end)
