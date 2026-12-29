@@ -12,13 +12,13 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test.lua", true))()
 
-local window = library:AddWindow("NightFall Clan | Private Script", {
+local window = library:AddWindow("NightFall Clan | Farming", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
-	title_bar_transparency = 0.3,
+	title_bar_transparency = 0.1,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
 	background_transparency = 0.1,
 	main_color = Color3.fromRGB(255, 255, 255),
-	min_size = Vector2.new(430, 315),
+	min_size = Vector2.new(430, 316),
 	can_resize = false,
 })
 
@@ -189,53 +189,142 @@ rebirthsStat:GetPropertyChangedSignal("Value"):Connect(function()
     updateRebirthsLabel()
 end)
 
-local function managePets(petName)
-    for _, folder in pairs(player.petsFolder:GetChildren()) do
-        if folder:IsA("Folder") then
-            for _, pet in pairs(folder:GetChildren()) do
-                replicatedStorage.rEvents.equipPetEvent:FireServer("unequipPet", pet)
-            end
-        end
-    end
-    task.wait(0.1)
-    
-    for _, pet in pairs(player.petsFolder.Unique:GetChildren()) do
-        if pet.Name == petName then
-            replicatedStorage.rEvents.equipPetEvent:FireServer("equipPet", pet)
-        end
-    end
+local MAX_PET_EQUIP = 12
+
+local REP_PETS = {
+	"Swift Samurai",
+	"Winter Seraph",
+	"Chainfang Wyvern",
+	"Mythic Boss Pet",
+	"Omega Overlord",
+	"Inferno Drake",
+}
+
+local REBIRTH_PETS = {
+	"Tribal Overlord",
+	"Titanium Hydra",
+	"Eclipse Devourer",
+}
+
+local function toPetSet(petList)
+	local set = {}
+	if type(petList) == "string" then
+		set[petList] = true
+	elseif type(petList) == "table" then
+		for _, petName in ipairs(petList) do
+			set[petName] = true
+		end
+	end
+	return set
+end
+
+local function getEquipEvent()
+	return replicatedStorage:FindFirstChild("rEvents")
+		and replicatedStorage.rEvents:FindFirstChild("equipPetEvent")
+end
+
+local function getPetsFolder()
+	return player and player:FindFirstChild("petsFolder")
+end
+
+local function unequipAllPets(petsFolder, equipEvent)
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				pcall(function()
+					equipEvent:FireServer("unequipPet", pet)
+				end)
+			end
+		end
+	end
+end
+
+local function equipMatchingPets(petsFolder, equipEvent, targetSet, maxEquip)
+	local equippedCount = 0
+
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				if not isRunning or equippedCount >= maxEquip then
+					return equippedCount
+				end
+
+				if targetSet[pet.Name] then
+					pcall(function()
+						equipEvent:FireServer("equipPet", pet)
+					end)
+					equippedCount += 1
+				end
+			end
+		end
+	end
+
+	return equippedCount
+end
+
+local function managePets(petList)
+	local petsFolder = getPetsFolder()
+	local equipEvent = getEquipEvent()
+	if not petsFolder or not equipEvent then
+		return 0
+	end
+
+	local targetSet = toPetSet(petList)
+
+	unequipAllPets(petsFolder, equipEvent)
+	task.wait(0.1)
+
+	return equipMatchingPets(petsFolder, equipEvent, targetSet, MAX_PET_EQUIP)
 end
 
 local function doRebirth()
-    local rebirths = rebirthsStat.Value
-    local strengthTarget = 5000 + (rebirths * 2550)
-    
-    while isRunning and player.leaderstats.Strength.Value < strengthTarget do
-        local reps = player.MembershipType == Enum.MembershipType.Premium and 12 or 20
-        for _ = 1, reps do
-            muscleEvent:FireServer("rep")
-        end
-        task.wait(0.02)
-    end
-    
-    if isRunning and player.leaderstats.Strength.Value >= strengthTarget then
-        managePets("Tribal Overlord")
-        task.wait(0.25)
-        
-        local before = rebirthsStat.Value
-        repeat
-            replicatedStorage.rEvents.rebirthRemote:InvokeServer("rebirthRequest")
-            task.wait(0.05)
-        until rebirthsStat.Value > before or not isRunning
-    end
+	local leaderstats = player and player:FindFirstChild("leaderstats")
+	local strengthStat = leaderstats and leaderstats:FindFirstChild("Strength")
+	if not strengthStat or not rebirthsStat then
+		return
+	end
+
+	local rebirths = rebirthsStat.Value
+	local strengthTarget = 5000 + (rebirths * 2550)
+
+	while isRunning and strengthStat.Value < strengthTarget do
+		local reps = player.MembershipType == Enum.MembershipType.Premium and 12 or 20
+		for _ = 1, reps do
+			if not isRunning or strengthStat.Value >= strengthTarget then
+				break
+			end
+			pcall(function()
+				muscleEvent:FireServer("rep")
+			end)
+		end
+		task.wait(0.02)
+	end
+
+	if isRunning and strengthStat.Value >= strengthTarget then
+		managePets(REBIRTH_PETS)
+		task.wait(0.25)
+
+		local before = rebirthsStat.Value
+		local rebirthRemote = replicatedStorage:FindFirstChild("rEvents")
+			and replicatedStorage.rEvents:FindFirstChild("rebirthRemote")
+
+		if rebirthRemote then
+			repeat
+				pcall(function()
+					rebirthRemote:InvokeServer("rebirthRequest")
+				end)
+				task.wait(0.05)
+			until rebirthsStat.Value > before or not isRunning
+		end
+	end
 end
 
 local function fastRebirthLoop()
-    while isRunning do
-        managePets("Swift Samurai")
-        doRebirth()
-        task.wait(0.5)
-    end
+	while isRunning do
+		managePets(REP_PETS)
+		doRebirth()
+		task.wait(0.5)
+	end
 end
 
 rebirthTab:AddLabel("")
@@ -493,23 +582,129 @@ end)
 
 local settingsTab = window:AddTab("Miscellaneous")
 
-settingsTab:AddLabel("Misc 1").TextSize = 20
+settingsTab:AddLabel("Misc 1:").TextSize = 20
 
-local running = false
-local thread = nil
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local sizeSwitch = settingsTab:AddSwitch("Set Size 2", function(bool)
-    running = bool
-    if running then
-        thread = coroutine.create(function()
-            while running do
-                game:GetService("ReplicatedStorage").rEvents.changeSpeedSizeRemote:InvokeServer("changeSize", 2)
-                wait(0.01)
-            end
-        end)
-        coroutine.resume(thread)
-    end
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+local autoLiftEnabled = false
+
+----------------------------------------------------------------------
+-- Script Toggles & Execution
+----------------------------------------------------------------------
+
+-- Free Auto Lift Toggle
+settingsTab:AddSwitch("Gamepass Auto Lift", function(state)
+    autoLiftEnabled = state
+    localPlayer:SetAttribute("AutoLiftEnabled", autoLiftEnabled)
+    
+    pcall(function()
+        local autoLiftRemote = ReplicatedStorage:FindFirstChild("rEvents") and ReplicatedStorage.rEvents:FindFirstChild("autoLiftEvent")
+        if autoLiftRemote then
+            autoLiftRemote:FireServer(autoLiftEnabled)
+        end
+    end)
 end)
+
+local antiAFKSwitch = settingsTab:AddSwitch("Anti-AFK", function(state)
+if state then
+local Players = game:GetService("Players")
+local VirtualUser = game:GetService("VirtualUser")
+local LocalPlayer = Players.LocalPlayer
+
+_G.afkGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))  
+	_G.afkGui.Name = "AntiAFKGui"  
+	_G.afkGui.ResetOnSpawn = false  
+
+	local title = Instance.new("TextLabel", _G.afkGui)  
+	title.Size = UDim2.new(0, 200, 0, 50)  
+	title.Position = UDim2.new(0.5, -100, 0, -50)  
+	title.Text = "ANTI AFK"  
+	title.TextColor3 = Color3.fromRGB(50, 255, 50)  
+	title.Font = Enum.Font.GothamBold  
+	title.TextSize = 20  
+	title.BackgroundTransparency = 1  
+	title.TextTransparency = 1  
+
+	local timer = Instance.new("TextLabel", _G.afkGui)  
+	timer.Size = UDim2.new(0, 200, 0, 30)  
+	timer.Position = UDim2.new(0.5, -100, 0, -20)  
+	timer.Text = "00:00:00"  
+	timer.TextColor3 = Color3.fromRGB(255, 255, 255)  
+	timer.Font = Enum.Font.GothamBold  
+	timer.TextSize = 18  
+	timer.BackgroundTransparency = 1  
+	timer.TextTransparency = 1  
+
+	local startTime = tick()  
+
+	task.spawn(function()  
+		while _G.afkGui and _G.afkGui.Parent do  
+			local elapsed = tick() - startTime  
+			local h = math.floor(elapsed / 3600)  
+			local m = math.floor((elapsed % 3600) / 60)  
+			local s = math.floor(elapsed % 60)  
+			timer.Text = string.format("%02d:%02d:%02d", h, m, s)  
+			task.wait(1)  
+		end  
+	end)  
+
+	task.spawn(function()  
+		while _G.afkGui and _G.afkGui.Parent do  
+			for i = 0, 1, 0.02 do  
+				title.TextTransparency = 1 - i  
+				timer.TextTransparency = 1 - i  
+				task.wait(0.015)  
+			end  
+			task.wait(1.5)  
+			for i = 0, 1, 0.02 do  
+				title.TextTransparency = i  
+				timer.TextTransparency = i  
+				task.wait(0.015)  
+			end  
+			task.wait(1)  
+		end  
+	end)  
+
+	_G.afkConnection = Players.LocalPlayer.Idled:Connect(function()  
+		VirtualUser:Button2Down(Vector2.new(), workspace.CurrentCamera.CFrame)  
+		task.wait(1)  
+		VirtualUser:Button2Up(Vector2.new(), workspace.CurrentCamera.CFrame)  
+	end)  
+else  
+	if _G.afkConnection then  
+		_G.afkConnection:Disconnect()  
+		_G.afkConnection = nil  
+	end  
+	if _G.afkGui then  
+		_G.afkGui:Destroy()  
+		_G.afkGui = nil  
+	end  
+end
+
+end):Set(true)
+
+local antiKnockbackSwitch = settingsTab:AddSwitch("Anti Knockback", function(Value)
+    if Value then
+        local playerName = game.Players.LocalPlayer.Name
+        local rootPart = game.Workspace:FindFirstChild(playerName):FindFirstChild("HumanoidRootPart")
+        local bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.MaxForce = Vector3.new(100000, 0, 100000)
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.P = 1250
+        bodyVelocity.Parent = rootPart
+    else
+        local playerName = game.Players.LocalPlayer.Name
+        local rootPart = game.Workspace:FindFirstChild(playerName):FindFirstChild("HumanoidRootPart")
+        local existingVelocity = rootPart:FindFirstChild("BodyVelocity")
+        if existingVelocity and existingVelocity.MaxForce == Vector3.new(100000, 0, 100000) then
+            existingVelocity:Destroy()
+        end
+    end
+end):Set(true)
 
 local posLocked = false
 local lockedPosition = nil
@@ -588,6 +783,39 @@ task.spawn(function()
 	end
 end)
 
+local blockRebirths = false
+local namecallHook
+
+namecallHook = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+	if blockRebirths and not checkcaller() and typeof(self) == "Instance" and self.Name == "rebirthRemote" then
+		local method = getnamecallmethod()
+		if method == "FireServer" or method == "InvokeServer" then
+			local args = { ... }
+			if args[1] == "rebirthRequest" then
+				return nil
+			end
+		end
+	end
+
+	return namecallHook(self, ...)
+end))
+
+settingsTab:AddSwitch("Block Rebirths", function(state)
+	blockRebirths = state
+end)
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local tradingEvent = ReplicatedStorage:WaitForChild("rEvents"):WaitForChild("tradingEvent")
+
+settingsTab:AddSwitch("Disable Trade", function(state)
+	if state then
+		tradingEvent:FireServer("disableTrading")
+	else
+		tradingEvent:FireServer("enableTrading")
+	end
+end)
+
+
 local blockedFrames = {
 	"strengthFrame",
 	"durabilityFrame",
@@ -634,7 +862,7 @@ local PlayerData = {
     Backpack = player:WaitForChild("Backpack")
 }
 
-settingsTab:AddLabel("QoL:").TextSize = 17
+settingsTab:AddLabel("Misc 2:").TextSize = 18
 
 local ProteinEggLabel = settingsTab:AddLabel("Protein Eggs Owned: 0")
 ProteinEggLabel.TextSize = 14
@@ -743,13 +971,26 @@ local autoShakeSwitch = settingsTab:AddSwitch("Auto Shake", function(state)
     end
 end)
 
-local spinwheelSwitch = settingsTab:AddSwitch("Spin Fortune Wheel", function(bool)
+settingsTab.spinFortuneWheel = function()
+    settingsTab.spinResult = table.pack(pcall(function()
+        return game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote:InvokeServer(
+            "openFortuneWheel",
+            "Fortune Wheel"
+        )
+    end))
+end
+
+local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Wheel", function(bool)
     _G.AutoSpinWheel = bool
     
     if bool then
-        spawn(function()
-            while _G.AutoSpinWheel and wait(1) do
-                game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote:InvokeServer("openFortuneWheel", game:GetService("ReplicatedStorage").fortuneWheelChances["Fortune Wheel"])
+        task.spawn(function()
+            settingsTab.rspin = game:GetService("ReplicatedStorage").rEvents.openFortuneWheelRemote
+            settingsTab.chances = game:GetService("ReplicatedStorage").shared.catalogs.fortuneWheelChances["Fortune Wheel"]
+            
+            while _G.AutoSpinWheel do
+                settingsTab.rspin:InvokeServer("openFortuneWheel", settingsTab.chances)
+                task.wait(1)
             end
         end)
     end
@@ -788,16 +1029,58 @@ local settings2Tab = window:AddTab("Important")
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
-settings2Tab:AddButton("Jungle Lift",function()
-    hrp.CFrame = CFrame.new(-8642.396484375, 6.7980651855, 2086.1030273)
+settings2Tab:AddButton("Industrial Bar Lift",function()
+    hrp.CFrame = CFrame.new(-5492.71, 61.06, 4643.64)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
     VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
 end)
 
-settings2Tab:AddButton("Jungle Squat",function()
-    hrp.CFrame = CFrame.new(-8371.43359375, 6.79806327, 2858.88525390)
+settings2Tab:AddButton("Industrial Squat",function()
+    hrp.CFrame = CFrame.new(-5217.12, 61.06, 5418.08)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Industrial Bench Press",function()
+    hrp.CFrame = CFrame.new(-5014.72, 117.92, 4467.35)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Industrial Boulder",function()
+    hrp.CFrame = CFrame.new(-5456.43, 61.06, 5231.54)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddLabel("")
+
+settings2Tab:AddButton("Zero Degrees Bar Lift 1",function()
+    hrp.CFrame = CFrame.new(-5374.87, 43.50, 10321.76)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Zero Degrees Squat 1",function()
+    hrp.CFrame = CFrame.new(-5304.28, 43.50, 11121.20)
+    task.wait(0.2)
+    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+end)
+
+settings2Tab:AddButton("Zero Degrees Squat 2",function()
+    hrp.CFrame = CFrame.new(-5099.28, 43.50, 11096.20)
     task.wait(0.2)
     VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.E, false, game)
     task.wait(0.05)
@@ -806,7 +1089,7 @@ end)
 
 settings2Tab:AddLabel("Smoothness")
 
-settings2Tab:AddButton("Anti Lag", function()
+settings2Tab:AddButton("Full Optimization", function()
     local player = game.Players.LocalPlayer
     local playerGui = player:WaitForChild("PlayerGui")
     local lighting = game:GetService("Lighting")
@@ -890,7 +1173,7 @@ infoTab:AddLabel("WELCOME TO NIGHTFALL CLAN").TextSize = 18
 createSeparator()
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Script Founder: Akirah Jesslyn")
+local devLabel = infoTab:AddLabel("Script Founder: NF_SherylJesslyn")
 devLabel.TextSize = 20
 
 -- Rainbow Script for Owner Label
@@ -902,7 +1185,7 @@ task.spawn(function()
 end)
 
 -- [[ DEV CREDITS WITH RAINBOW EFFECT ]]
-local devLabel = infoTab:AddLabel("Helper: PatriShanly")
+local devLabel = infoTab:AddLabel("Helper: Shanly")
 devLabel.TextSize = 20
 
 -- Rainbow Script for Owner Label
