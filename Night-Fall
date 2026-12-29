@@ -996,33 +996,142 @@ local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Wheel", function(bool)
     end
 end)
 
-local statPetDropdown = settingsTab:AddDropdown("Perk Pet Equip", function(text)
-	local petsFolder = game.Players.LocalPlayer.petsFolder
-	for _, folder in pairs(petsFolder:GetChildren()) do
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MAX_EQUIP_SLOTS = 12
+local equipRunId = 0
+
+local statPetDropdown = settingsTab:AddDropdown("Auto Equip By Pets Name", function(text)
+	if type(text) ~= "string" or text == "" then
+		return
+	end
+
+	equipRunId += 1
+	local currentRun = equipRunId
+
+	local localPlayer = Players.LocalPlayer
+	local petsFolder = localPlayer and localPlayer:FindFirstChild("petsFolder")
+	local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+	local equipPetEvent = rEvents and rEvents:FindFirstChild("equipPetEvent")
+
+	if not petsFolder or not equipPetEvent then
+		return
+	end
+
+	-- Unequip currently owned pets across all pet subfolders
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if equipRunId ~= currentRun then
+			return
+		end
 		if folder:IsA("Folder") then
-			for _, pet in pairs(folder:GetChildren()) do
-				game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("unequipPet", pet)
+			for _, pet in ipairs(folder:GetChildren()) do
+				equipPetEvent:FireServer("unequipPet", pet)
 			end
 		end
 	end
+
 	task.wait(0.2)
+	if equipRunId ~= currentRun then
+		return
+	end
 
-	local petName = text
+	-- Collect matching pets across all subfolders (not just Unique)
 	local petsToEquip = {}
-
-	for _, pet in pairs(game.Players.LocalPlayer.petsFolder.Unique:GetChildren()) do
-		if pet.Name == petName then
-			table.insert(petsToEquip, pet)
+	for _, folder in ipairs(petsFolder:GetChildren()) do
+		if folder:IsA("Folder") then
+			for _, pet in ipairs(folder:GetChildren()) do
+				if pet.Name == text then
+					table.insert(petsToEquip, pet)
+				end
+			end
 		end
 	end
 
-	for i = 1, math.min(8, #petsToEquip) do
-		game:GetService("ReplicatedStorage").rEvents.equipPetEvent:FireServer("equipPet", petsToEquip[i])
+	-- Equip up to MAX_EQUIP_SLOTS matching pets
+	local countToEquip = math.min(MAX_EQUIP_SLOTS, #petsToEquip)
+	for i = 1, countToEquip do
+		if equipRunId ~= currentRun then
+			return
+		end
+		equipPetEvent:FireServer("equipPet", petsToEquip[i])
 		task.wait(0.1)
 	end
 end)
+
+statPetDropdown:Add("Winter Seraph")
+statPetDropdown:Add("Chainfang Wyvern")
+statPetDropdown:Add("Glacier Wyrm")
+statPetDropdown:Add("Inferno Drake")
 statPetDropdown:Add("Swift Samurai")
+statPetDropdown:Add("Omega Overlord")
+statPetDropdown:Add("Titanium Hydra")
 statPetDropdown:Add("Tribal Overlord")
+statPetDropdown:Add("Eclipse Devourer")
+
+local lighting = game:GetService("Lighting")
+
+-- Tabla para registrar los tiempos disponibles
+local timeOptions = {
+    "Morning",
+    "Noon",
+    "Afternoon",
+    "Sunset",
+    "Night",
+    "Midnight",
+    "Dawn",
+    "Early Morning"
+}
+
+-- Dropdown
+timeDropdown = settingsTab:AddDropdown("Time Changer", function(selection)
+    -- Reset antes de aplicar
+    lighting.Brightness = 2
+    lighting.FogEnd = 100000
+    lighting.Ambient = Color3.fromRGB(127,127,127)
+
+    if selection == "Morning" then
+        lighting.ClockTime = 6
+        Lighting.Brightness = 2
+        Lighting.Ambient = Color3.fromRGB(200, 200, 255)
+    elseif selection == "Noon" then
+        lighting.ClockTime = 12
+        lighting.Brightness = 3
+        lighting.Ambient = Color3.fromRGB(255, 255, 255)
+    elseif selection == "Afternoon" then
+        lighting.ClockTime = 16
+        lighting.Brightness = 2.5
+        lighting.Ambient = Color3.fromRGB(255, 220, 180)
+    elseif selection == "Sunset" then
+        lighting.ClockTime = 18
+        lighting.Brightness = 2
+        lighting.Ambient = Color3.fromRGB(255, 150, 100)
+        lighting.FogEnd = 500
+    elseif selection == "Nigth" then
+        lighting.ClockTime = 20
+        lighting.Brightness = 1.5
+        lighting.Ambient = Color3.fromRGB(100, 100, 150)
+        lighting.FogEnd = 800
+    elseif selection == "Midnight" then
+        lighting.ClockTime = 0
+        lighting.Brightness = 1
+        lighting.Ambient = Color3.fromRGB(50, 50, 100)
+        lighting.FogEnd = 400
+    elseif selection == "Dawn" then
+        lighting.ClockTime = 4
+        lighting.Brightness = 1.8
+        lighting.Ambient = Color3.fromRGB(180, 180, 220)
+    elseif selection == "Early Morning" then
+        lighting.ClockTime = 2
+        lighting.Brightness = 1.2
+        lighting.Ambient = Color3.fromRGB(100, 120, 180)
+    end
+end)
+
+-- Agregar opciones al dropdown dinÃ¡micamente
+for _, option in ipairs(timeOptions) do
+    timeDropdown:Add(option)
+end
 
 local settings2Tab = window:AddTab("Important")
 
