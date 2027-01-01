@@ -12,7 +12,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test.lua", true))()
 
-local window = library:AddWindow("NightFall Clan | Private Farming - Have a Good Day" .. displayName, {
+local window = library:AddWindow("NightFall Clan | Private Script | By AkirahJesslyn", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.1,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
