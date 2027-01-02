@@ -1033,14 +1033,18 @@ HidePetsSwitch:Set(true)
 -- 2. SHOW POPUPS
 --==============================================================================
 
-local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
-	if not state or not rEvents then
+local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
+	if not rEvents then
 		return
 	end
 	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
 	if savePlayerSizeEvent then
 		pcall(function()
-			savePlayerSizeEvent:FireServer("showPopupsOption")
+			if state then
+				savePlayerSizeEvent:FireServer("hidePopupsOption")
+			else
+				savePlayerSizeEvent:FireServer("showPopupsOption")
+			end
 		end)
 	end
 end)
@@ -1048,25 +1052,7 @@ end)
 ShowPopupSwitch:Set(false)
 
 --==============================================================================
--- 3. HIDE POPUPS
---==============================================================================
-
-local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
-	if not state or not rEvents then
-		return
-	end
-	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
-	if savePlayerSizeEvent then
-		pcall(function()
-			savePlayerSizeEvent:FireServer("hidePopupsOption")
-		end)
-	end
-end)
-
-HidePopupSwitch:Set(true)
-
---==============================================================================
--- 4. REDACT NAME / STATS
+-- 3. REDACT NAME / STATS
 --==============================================================================
 
 local RedactConfig = {
