@@ -998,49 +998,92 @@ end)
 
 settingsTab:AddLabel("Misc 3:")
 
-local autoEatBoostsEnabled = false
+local Players = game:GetService("Players")
 
-local boostsList = {
-    "ULTRA Shake",
-    "TOUGH Bar",
-    "Protein Shake",
-    "Energy Shake",
-    "Protein Bar",
-    "Energy Bar"
+local BOOST_ITEM_LIST = {
+	"Energy Shake",
+	"Protein Bar",
+	"TOUGH Bar",
+	"Protein Shake",
+	"ULTRA Shake",
+	"Energy Bar",
 }
 
-local function eatAllBoosts()
-    local player = game.Players.LocalPlayer
-    local backpack = player:WaitForChild("Backpack")
-    local character = player.Character or player.CharacterAdded:Wait()
+local BOOST_ACTIONS = {
+	["Energy Shake"] = "energyShake",
+	["Protein Bar"] = "proteinBar",
+	["TOUGH Bar"] = "toughBar",
+	["Protein Shake"] = "proteinShake",
+	["ULTRA Shake"] = "ultraShake",
+	["Energy Bar"] = "energyBar",
+}
 
-    for _, boostName in ipairs(boostsList) do
-        local boost = backpack:FindFirstChild(boostName)
-        while boost do
-            boost.Parent = character
-            pcall(function()
-                boost:Activate()
-            end)
-            task.wait(0)
-            boost = backpack:FindFirstChild(boostName)
-        end
-    end
+local eatAllBoostsRunning = false
+
+local function getLocalPlayer()
+	return Players.LocalPlayer or (lp and lp.player)
+end
+
+local function getBoostTool(player, itemName)
+	if not player then
+		return nil
+	end
+
+	local character = player.Character
+	if character then
+		local equippedTool = character:FindFirstChild(itemName)
+		if equippedTool and equippedTool:IsA("Tool") then
+			return equippedTool
+		end
+	end
+
+	local backpack = player:FindFirstChild("Backpack")
+	if backpack then
+		local backpackTool = backpack:FindFirstChild(itemName)
+		if backpackTool and backpackTool:IsA("Tool") then
+			return backpackTool
+		end
+	end
+
+	return nil
 end
 
 task.spawn(function()
-    while true do
-        if autoEatBoostsEnabled then
-            eatAllBoosts()
-            task.wait(2)
-        else
-            task.wait(1)
-        end
-    end
+	while true do
+		if eatAllBoostsRunning then
+			local player = getLocalPlayer()
+			local muscleEvent = services and services.muscleEvent
+
+			if player and muscleEvent then
+				for _, boostItemName in ipairs(BOOST_ITEM_LIST) do
+					if not eatAllBoostsRunning then
+						break
+					end
+
+					local actionName = BOOST_ACTIONS[boostItemName]
+					local boostTool = getBoostTool(player, boostItemName)
+
+					if actionName and boostTool then
+						for _ = 1, 10 do
+							if not eatAllBoostsRunning or not boostTool.Parent then
+								break
+							end
+							muscleEvent:FireServer(actionName, boostTool)
+						end
+					end
+				end
+			end
+
+			task.wait(0.1)
+		else
+			task.wait(1)
+		end
+	end
 end)
 
-settingsTab:AddSwitch("Eat All Boost (Except Egg)", function(state)
-    autoEatBoostsEnabled = state
-end)
+settingsTab:AddSwitch("Eat All Boosts (Except Egg)", function(state)
+	eatAllBoostsRunning = state
+end):Set(false)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
