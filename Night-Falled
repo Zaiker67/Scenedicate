@@ -998,6 +998,50 @@ end)
 
 settingsTab:AddLabel("Misc 3:")
 
+local autoEatBoostsEnabled = false
+
+local boostsList = {
+    "ULTRA Shake",
+    "TOUGH Bar",
+    "Protein Shake",
+    "Energy Shake",
+    "Protein Bar",
+    "Energy Bar"
+}
+
+local function eatAllBoosts()
+    local player = game.Players.LocalPlayer
+    local backpack = player:WaitForChild("Backpack")
+    local character = player.Character or player.CharacterAdded:Wait()
+
+    for _, boostName in ipairs(boostsList) do
+        local boost = backpack:FindFirstChild(boostName)
+        while boost do
+            boost.Parent = character
+            pcall(function()
+                boost:Activate()
+            end)
+            task.wait(0)
+            boost = backpack:FindFirstChild(boostName)
+        end
+    end
+end
+
+task.spawn(function()
+    while true do
+        if autoEatBoostsEnabled then
+            eatAllBoosts()
+            task.wait(2)
+        else
+            task.wait(1)
+        end
+    end
+end)
+
+settingsTab:AddSwitch("Eat All Boost (Except Egg)", function(state)
+    autoEatBoostsEnabled = state
+end)
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -1014,38 +1058,7 @@ local function getRemoteEvent(folder, name, timeout)
 end
 
 --==============================================================================
--- 1. HIDE PETS
---==============================================================================
-
-local function setPetsHidden(hidden)
-	local showPetsEvent = getRemoteEvent(Events, "showPetsEvent", 10)
-	if not showPetsEvent then
-		warn("[Hide Pets] Hindi nahanap ang showPetsEvent.")
-		return
-	end
-	local ok, err = pcall(function()
-		if hidden then
-			showPetsEvent:FireServer("hidePets")
-		else
-			showPetsEvent:FireServer("showPets")
-		end
-	end)
-	if not ok then
-		warn("[Hide Pets] Error sa FireServer:", err)
-	end
-end
-
-local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
-	setPetsHidden(state == true)
-end)
-
-task.defer(function()
-	HidePetsSwitch:Set(true)
-	setPetsHidden(true)
-end)
-
---==============================================================================
--- 2 & 3. SHOW / HIDE POPUPS (Synced)
+-- 1. SHOW / HIDE POPUPS (Synced)
 --==============================================================================
 
 local ShowPopupSwitch
@@ -1102,7 +1115,7 @@ task.defer(function()
 end)
 
 --==============================================================================
--- 4. REDACT NAME / STATS
+-- 2. REDACT NAME / STATS
 --==============================================================================
 
 local RedactConfig = {
