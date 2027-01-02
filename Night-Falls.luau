@@ -999,6 +999,7 @@ end)
 settingsTab:AddLabel("Misc 3:")
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BOOST_ITEM_LIST = {
 	"Energy Shake",
@@ -1022,6 +1023,19 @@ local eatAllBoostsRunning = false
 
 local function getLocalPlayer()
 	return Players.LocalPlayer or (lp and lp.player)
+end
+
+local function getMuscleEvent()
+	if services and services.muscleEvent then
+		return services.muscleEvent
+	end
+
+	local found = ReplicatedStorage:FindFirstChild("muscleEvent", true)
+	if found and found:IsA("RemoteEvent") then
+		return found
+	end
+
+	return nil
 end
 
 local function getBoostTool(player, itemName)
@@ -1052,9 +1066,11 @@ task.spawn(function()
 	while true do
 		if eatAllBoostsRunning then
 			local player = getLocalPlayer()
-			local muscleEvent = services and services.muscleEvent
+			local muscleEvent = getMuscleEvent()
 
-			if player and muscleEvent then
+			if not muscleEvent then
+				warn("[EatAllBoosts] Hindi nahanap ang muscleEvent.")
+			elseif player then
 				for _, boostItemName in ipairs(BOOST_ITEM_LIST) do
 					if not eatAllBoostsRunning then
 						break
