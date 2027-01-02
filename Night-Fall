@@ -1336,6 +1336,8 @@ end
 
 local settings2Tab = window:AddTab("Important")
 
+settings2Tab:AddLabel("Industrial Lift/Squat")
+
 local char = player.Character or player.CharacterAdded:wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 
@@ -1372,6 +1374,8 @@ settings2Tab:AddButton("Industrial Boulder",function()
 end)
 
 settings2Tab:AddLabel("")
+
+settings2Tab:AddLabel("Zero Degrees Lift/Squats")
 
 settings2Tab:AddButton("Zero Degrees Bar Lift 1",function()
     hrp.CFrame = CFrame.new(-5374.87, 43.50, 10321.76)
