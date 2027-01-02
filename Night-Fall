@@ -980,7 +980,7 @@ settingsTab.spinFortuneWheel = function()
     end))
 end
 
-local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Wheel", function(bool)
+local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Fortune Wheel", function(bool)
     _G.AutoSpinWheel = bool
     
     if bool then
@@ -1004,17 +1004,15 @@ local StarterGui = game:GetService("StarterGui")
 
 local LocalPlayer = Players.LocalPlayer
 local Events = ReplicatedStorage:FindFirstChild("Events") or ReplicatedStorage:WaitForChild("Events", 10)
-local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+local rEvents = ReplicatedStorage:FindFirstChild("rEvents") or ReplicatedStorage:WaitForChild("rEvents", 10)
 
 --==============================================================================
 -- 1. HIDE PETS
 --==============================================================================
 
+local showPetsEvent = Events and (Events:FindFirstChild("showPetsEvent") or Events:WaitForChild("showPetsEvent", 10))
+
 local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
-	if not Events then
-		return
-	end
-	local showPetsEvent = Events:FindFirstChild("showPetsEvent")
 	if not showPetsEvent then
 		return
 	end
@@ -1027,13 +1025,15 @@ local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
 	end)
 end)
 
-HidePetsSwitch:Set(true)
+if showPetsEvent then
+	HidePetsSwitch:Set(true)
+end
 
 --==============================================================================
--- 2. SHOW POPUPS
+-- 2. HIDE POPUPS
 --==============================================================================
 
-local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
+local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
 	if not rEvents then
 		return
 	end
@@ -1049,7 +1049,7 @@ local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
 	end
 end)
 
-ShowPopupSwitch:Set(false)
+HidePopupSwitch:Set(false)
 
 --==============================================================================
 -- 3. REDACT NAME / STATS
