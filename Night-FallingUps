@@ -1058,6 +1058,63 @@ local eatswitch = settingsTab:AddSwitch("Eat Everything", function(state)
 end)
 eatswitch:Set(false)
 
+local itemList = {
+    "Tropical Shake",
+    "Energy Shake",
+    "Protein Bar",
+    "TOUGH Bar",
+    "Protein Shake",
+    "ULTRA Shake",
+    "Energy Bar"
+}
+
+local function formatEventName(itemName)
+    local parts = {}
+    for word in itemName:gmatch("%S+") do
+        table.insert(parts, word:lower())
+    end
+    for i = 2, #parts do
+        parts[i] = parts[i]:sub(1,1):upper() .. parts[i]:sub(2)
+    end
+    return table.concat(parts)
+end
+
+local function activateAllItems()
+    local character = player.Character
+    local backpack = player:FindFirstChild("Backpack")
+
+    for _, itemName in ipairs(itemList) do
+        local tool = (character and character:FindFirstChild(itemName))
+            or (backpack and backpack:FindFirstChild(itemName))
+
+        if tool then
+            local eventName = formatEventName(itemName)
+            muscleEvent:FireServer(eventName, tool)
+        end
+    end
+end
+
+local running = false
+
+task.spawn(function()
+    while true do
+        if running then
+            activateAllItems()
+            task.wait(0.2) -- Pwede mong babaan o taasan kung kailangan (e.g. 0.1 to 0.5)
+        else
+            task.wait(0.5)
+        end
+    end
+end)
+
+local eatswitch = settingsTab:AddSwitch("Eat Everything (Except Egg)", function(state)
+    running = state
+    if state then
+        activateAllItems()
+    end
+end)
+eatswitch:Set(false)
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
