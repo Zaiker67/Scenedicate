@@ -1019,66 +1019,6 @@ local function formatEventName(itemName)
     return table.concat(parts)
 end
 
-local function activateRandomItems(count)
-    local shuffledItems = {}
-    for _, item in ipairs(itemList) do
-        table.insert(shuffledItems, item)
-    end
-    for i = #shuffledItems, 2, -1 do
-        local j = math.random(i)
-        shuffledItems[i], shuffledItems[j] = shuffledItems[j], shuffledItems[i]
-    end
-    for i = 1, math.min(count, #shuffledItems) do
-        local tool = player.Character:FindFirstChild(shuffledItems[i]) or player.Backpack:FindFirstChild(shuffledItems[i])
-        if tool then
-            local eventName = formatEventName(shuffledItems[i]) 
-            muscleEvent:FireServer(eventName, tool)
-        end
-    end
-end
-
-local running = false
-
-task.spawn(function()
-    while true do
-        if running then
-            activateRandomItems(4)
-            task.wait(0.5)
-        else
-            task.wait(0.5)
-        end
-    end
-end)
-
-local eatswitch = settingsTab:AddSwitch("Eat Everything", function(state)
-    running = state
-    if state then
-        activateRandomItems(4)
-    end
-end)
-eatswitch:Set(false)
-
-local itemList = {
-    "Tropical Shake",
-    "Energy Shake",
-    "Protein Bar",
-    "TOUGH Bar",
-    "Protein Shake",
-    "ULTRA Shake",
-    "Energy Bar"
-}
-
-local function formatEventName(itemName)
-    local parts = {}
-    for word in itemName:gmatch("%S+") do
-        table.insert(parts, word:lower())
-    end
-    for i = 2, #parts do
-        parts[i] = parts[i]:sub(1,1):upper() .. parts[i]:sub(2)
-    end
-    return table.concat(parts)
-end
-
 local function activateAllItems()
     local character = player.Character
     local backpack = player:FindFirstChild("Backpack")
@@ -1100,9 +1040,9 @@ task.spawn(function()
     while true do
         if running then
             activateAllItems()
-            task.wait(0.2) -- Pwede mong babaan o taasan kung kailangan (e.g. 0.1 to 0.5)
+            task.wait(0.1) -- Pwede mong babaan o taasan kung kailangan (e.g. 0.1 to 0.5)
         else
-            task.wait(0.5)
+            task.wait(0.1)
         end
     end
 end)
@@ -1131,64 +1071,7 @@ local function getRemoteEvent(folder, name, timeout)
 end
 
 --==============================================================================
--- 1. SHOW / HIDE POPUPS (Synced)
---==============================================================================
-
-local ShowPopupSwitch
-local HidePopupSwitch
-local syncingPopupSwitches = false
-
-local function setPopupOption(optionName)
-	local savePlayerSizeEvent = getRemoteEvent(rEvents, "savePlayerSizeEvent", 10)
-	if not savePlayerSizeEvent then
-		warn("[Popups] Hindi nahanap ang savePlayerSizeEvent.")
-		return
-	end
-	local ok, err = pcall(function()
-		savePlayerSizeEvent:FireServer(optionName)
-	end)
-	if not ok then
-		warn("[Popups] Error sa FireServer:", err)
-	end
-end
-
-ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
-	if syncingPopupSwitches then
-		return
-	end
-	if state then
-		syncingPopupSwitches = true
-		if HidePopupSwitch then
-			HidePopupSwitch:Set(false)
-		end
-		syncingPopupSwitches = false
-		setPopupOption("showPopupsOption")
-	end
-end)
-
-HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
-	if syncingPopupSwitches then
-		return
-	end
-	if state then
-		syncingPopupSwitches = true
-		if ShowPopupSwitch then
-			ShowPopupSwitch:Set(false)
-		end
-		syncingPopupSwitches = false
-		setPopupOption("hidePopupsOption")
-	end
-end)
-
-task.defer(function()
-	syncingPopupSwitches = true
-	ShowPopupSwitch:Set(false)
-	HidePopupSwitch:Set(false)
-	syncingPopupSwitches = false
-end)
-
---==============================================================================
--- 2. REDACT NAME / STATS
+-- REDACT NAME / STATS
 --==============================================================================
 
 local RedactConfig = {
@@ -1320,7 +1203,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MAX_EQUIP_SLOTS = 12
 local equipRunId = 0
 
-local statPetDropdown = settingsTab:AddDropdown("Auto Equip By Pets Name", function(text)
+local statPetDropdown = settingsTab:AddDropdown("Pet Equipper", function(text)
 	if type(text) ~= "string" or text == "" then
 		return
 	end
