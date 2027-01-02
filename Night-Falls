@@ -996,60 +996,6 @@ local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Fortune Wheel", functio
     end
 end)
 
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local player = Players.LocalPlayer
-local autoClaimGifts = false
-
--- Siguraduhing may reference sa Events folder/container
-local Events = rawget(_G, "Events")
-	or ReplicatedStorage:FindFirstChild("Events")
-	or ReplicatedStorage
-
-settingsTab:AddSwitch("Auto Claim Gifts (1-8)", function(state)
-	autoClaimGifts = state
-
-	if not autoClaimGifts then
-		return
-	end
-
-	task.spawn(function()
-		local remote = Events:WaitForChild("freeGiftClaimRemote", 10)
-		if not remote then
-			warn("Hindi nahanap ang freeGiftClaimRemote.")
-			autoClaimGifts = false
-			return
-		end
-
-		while autoClaimGifts do
-			for giftNumber = 1, 8 do
-				if not autoClaimGifts then
-					break
-				end
-
-				local ok, err = pcall(function()
-					if remote:IsA("RemoteFunction") then
-						remote:InvokeServer("claimGift", giftNumber)
-					elseif remote:IsA("RemoteEvent") then
-						remote:FireServer("claimGift", giftNumber)
-					end
-				end)
-
-				if not ok then
-					warn("Error sa pag-claim ng gift " .. tostring(giftNumber) .. ": " .. tostring(err))
-				end
-
-				task.wait(0.25)
-			end
-
-			if autoClaimGifts then
-				task.wait(2)
-			end
-		end
-	end)
-end)
-
 settingsTab:AddLabel("Misc 3:")
 
 local Players = game:GetService("Players")
@@ -1057,49 +1003,103 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local LocalPlayer = Players.LocalPlayer
-local Events = ReplicatedStorage:FindFirstChild("Events") or ReplicatedStorage:WaitForChild("Events", 10)
-local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+local Events = ReplicatedStorage:WaitForChild("Events", 15)
+local rEvents = ReplicatedStorage:WaitForChild("rEvents", 15)
+
+local function getRemoteEvent(folder, name, timeout)
+	if not folder then
+		return nil
+	end
+	return folder:FindFirstChild(name) or folder:WaitForChild(name, timeout or 10)
+end
 
 --==============================================================================
 -- 1. HIDE PETS
 --==============================================================================
 
-local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
-	if not Events then
-		return
-	end
-	local showPetsEvent = Events:FindFirstChild("showPetsEvent")
+local function setPetsHidden(hidden)
+	local showPetsEvent = getRemoteEvent(Events, "showPetsEvent", 10)
 	if not showPetsEvent then
+		warn("[Hide Pets] Hindi nahanap ang showPetsEvent.")
 		return
 	end
-	pcall(function()
-		if state then
+	local ok, err = pcall(function()
+		if hidden then
 			showPetsEvent:FireServer("hidePets")
 		else
 			showPetsEvent:FireServer("showPets")
 		end
 	end)
+	if not ok then
+		warn("[Hide Pets] Error sa FireServer:", err)
+	end
+end
+
+local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
+	setPetsHidden(state == true)
 end)
 
-HidePetsSwitch:Set(false)
+task.defer(function()
+	HidePetsSwitch:Set(true)
+	setPetsHidden(true)
+end)
 
 --==============================================================================
--- 2. SHOW POPUPS
+-- 2 & 3. SHOW / HIDE POPUPS (Synced)
 --==============================================================================
 
-local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
-	if not state or not rEvents then
+local ShowPopupSwitch
+local HidePopupSwitch
+local syncingPopupSwitches = false
+
+local function setPopupOption(optionName)
+	local savePlayerSizeEvent = getRemoteEvent(rEvents, "savePlayerSizeEvent", 10)
+	if not savePlayerSizeEvent then
+		warn("[Popups] Hindi nahanap ang savePlayerSizeEvent.")
 		return
 	end
-	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
-	if savePlayerSizeEvent then
-		pcall(function()
-			savePlayerSizeEvent:FireServer("showPopupsOption")
-		end)
+	local ok, err = pcall(function()
+		savePlayerSizeEvent:FireServer(optionName)
+	end)
+	if not ok then
+		warn("[Popups] Error sa FireServer:", err)
+	end
+end
+
+ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
+	if syncingPopupSwitches then
+		return
+	end
+	if state then
+		syncingPopupSwitches = true
+		if HidePopupSwitch then
+			HidePopupSwitch:Set(false)
+		end
+		syncingPopupSwitches = false
+		setPopupOption("showPopupsOption")
 	end
 end)
 
-ShowPopupSwitch:Set(false)
+HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
+	if syncingPopupSwitches then
+		return
+	end
+	if state then
+		syncingPopupSwitches = true
+		if ShowPopupSwitch then
+			ShowPopupSwitch:Set(false)
+		end
+		syncingPopupSwitches = false
+		setPopupOption("hidePopupsOption")
+	end
+end)
+
+task.defer(function()
+	syncingPopupSwitches = true
+	ShowPopupSwitch:Set(false)
+	HidePopupSwitch:Set(false)
+	syncingPopupSwitches = false
+end)
 
 --==============================================================================
 -- 4. REDACT NAME / STATS
