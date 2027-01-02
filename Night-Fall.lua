@@ -998,19 +998,33 @@ end)
 
 settingsTab:AddLabel("Misc 3:")
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+
+local LocalPlayer = Players.LocalPlayer
+local Events = ReplicatedStorage:FindFirstChild("Events") or ReplicatedStorage:WaitForChild("Events", 10)
+local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
+
 --==============================================================================
 -- 1. HIDE PETS
 --==============================================================================
 
 local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
- local showPetsEvent = Events:WaitForChild("showPetsEvent")
- pcall(function()
-  if state then
-   showPetsEvent:FireServer("hidePets")
-  else
-   showPetsEvent:FireServer("showPets")
-  end
- end)
+	if not Events then
+		return
+	end
+	local showPetsEvent = Events:FindFirstChild("showPetsEvent")
+	if not showPetsEvent then
+		return
+	end
+	pcall(function()
+		if state then
+			showPetsEvent:FireServer("hidePets")
+		else
+			showPetsEvent:FireServer("showPets")
+		end
+	end)
 end)
 
 HidePetsSwitch:Set(true)
@@ -1019,138 +1033,164 @@ HidePetsSwitch:Set(true)
 -- 2. SHOW POPUPS
 --==============================================================================
 
-local PopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
- game:GetService("ReplicatedStorage").rEvents.savePlayerSizeEvent:FireServer("showPopupsOption")
+local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
+	if not state or not rEvents then
+		return
+	end
+	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
+	if savePlayerSizeEvent then
+		pcall(function()
+			savePlayerSizeEvent:FireServer("showPopupsOption")
+		end)
+	end
 end)
 
-PopupSwitch:Set(false)
+ShowPopupSwitch:Set(false)
 
 --==============================================================================
 -- 3. HIDE POPUPS
 --==============================================================================
 
-local PopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
- game:GetService("ReplicatedStorage").rEvents.savePlayerSizeEvent:FireServer("hidePopupsOption")
+local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
+	if not state or not rEvents then
+		return
+	end
+	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
+	if savePlayerSizeEvent then
+		pcall(function()
+			savePlayerSizeEvent:FireServer("hidePopupsOption")
+		end)
+	end
 end)
 
-PopupSwitch:Set(false)
-
+HidePopupSwitch:Set(true)
 
 --==============================================================================
 -- 4. REDACT NAME / STATS
 --==============================================================================
 
 local RedactConfig = {
- RedactName = false,
- RedactStats = false,
+	RedactName = false,
+	RedactStats = false,
 }
 
 local NameVisibility = {
- Character = nil,
- Connections = {},
- Guis = {},
- Watches = {},
+	Character = nil,
+	Connections = {},
+	Guis = {},
+	Watches = {},
 }
 
 local function clearNameVisibility()
- for _, connection in ipairs(NameVisibility.Connections) do
-  connection:Disconnect()
- end
- table.clear(NameVisibility.Connections)
+	for _, connection in ipairs(NameVisibility.Connections) do
+		connection:Disconnect()
+	end
+	table.clear(NameVisibility.Connections)
 
- for gui, connection in pairs(NameVisibility.Watches) do
-  connection:Disconnect()
-  NameVisibility.Watches[gui] = nil
- end
+	for gui, connection in pairs(NameVisibility.Watches) do
+		connection:Disconnect()
+		NameVisibility.Watches[gui] = nil
+	end
 
- for gui, wasEnabled in pairs(NameVisibility.Guis) do
-  if gui.Parent then
-   gui.Enabled = wasEnabled
-  end
- end
- table.clear(NameVisibility.Guis)
- NameVisibility.Character = nil
+	for gui, wasEnabled in pairs(NameVisibility.Guis) do
+		if gui.Parent then
+			gui.Enabled = wasEnabled
+		end
+	end
+	table.clear(NameVisibility.Guis)
+	NameVisibility.Character = nil
 end
 
 local function applyNameVisibility()
- local character = LocalPlayer.Character
- if NameVisibility.Character ~= character then
-  clearNameVisibility()
-  NameVisibility.Character = character
+	if not LocalPlayer then
+		return
+	end
+	local character = LocalPlayer.Character
+	if NameVisibility.Character ~= character then
+		clearNameVisibility()
+		NameVisibility.Character = character
 
-  if character then
-   local function watchNameGui(gui)
-    if not gui:IsA("BillboardGui") or gui.Name ~= "nameGui" or NameVisibility.Guis[gui] ~= nil then
-     return
-    end
-    NameVisibility.Guis[gui] = gui.Enabled
-    NameVisibility.Watches[gui] = gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-     if RedactConfig.RedactName and gui.Enabled then
-      gui.Enabled = false
-     end
-    end)
-    if RedactConfig.RedactName then
-     gui.Enabled = false
-    end
-   end
+		if character then
+			local function watchNameGui(gui)
+				if not gui:IsA("BillboardGui") or gui.Name ~= "nameGui" or NameVisibility.Guis[gui] ~= nil then
+					return
+				end
+				NameVisibility.Guis[gui] = gui.Enabled
+				NameVisibility.Watches[gui] = gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+					if RedactConfig.RedactName and gui.Enabled then
+						gui.Enabled = false
+					end
+				end)
+				if RedactConfig.RedactName then
+					gui.Enabled = false
+				end
+			end
 
-   table.insert(NameVisibility.Connections, character.DescendantAdded:Connect(watchNameGui))
-   table.insert(NameVisibility.Connections, character.DescendantRemoving:Connect(function(gui)
-    if NameVisibility.Guis[gui] ~= nil then
-     local connection = NameVisibility.Watches[gui]
-     if connection then
-      connection:Disconnect()
-     end
-     NameVisibility.Watches[gui] = nil
-     gui.Enabled = NameVisibility.Guis[gui]
-     NameVisibility.Guis[gui] = nil
-    end
-   end))
+			table.insert(NameVisibility.Connections, character.DescendantAdded:Connect(watchNameGui))
+			table.insert(NameVisibility.Connections, character.DescendantRemoving:Connect(function(gui)
+				if NameVisibility.Guis[gui] ~= nil then
+					local connection = NameVisibility.Watches[gui]
+					if connection then
+						connection:Disconnect()
+					end
+					NameVisibility.Watches[gui] = nil
+					gui.Enabled = NameVisibility.Guis[gui]
+					NameVisibility.Guis[gui] = nil
+				end
+			end))
 
-   for _, gui in ipairs(character:GetDescendants()) do
-    watchNameGui(gui)
-   end
-  end
- end
+			for _, gui in ipairs(character:GetDescendants()) do
+				watchNameGui(gui)
+			end
+		end
+	end
 
- for gui, wasEnabled in pairs(NameVisibility.Guis) do
-  if gui.Parent then
-   gui.Enabled = not RedactConfig.RedactName and wasEnabled
-  end
- end
+	for gui, wasEnabled in pairs(NameVisibility.Guis) do
+		if gui.Parent then
+			gui.Enabled = not RedactConfig.RedactName and wasEnabled
+		end
+	end
 end
 
 local function applyStatsVisibility()
- pcall(function()
-  LocalPlayer.PlayerGui.gameGui.hudNewMenu.Top.InfoSlots.Visible = not RedactConfig.RedactStats
- end)
- pcall(function()
-  StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not RedactConfig.RedactStats)
- end)
+	if not LocalPlayer then
+		return
+	end
+	pcall(function()
+		LocalPlayer.PlayerGui.gameGui.hudNewMenu.Top.InfoSlots.Visible = not RedactConfig.RedactStats
+	end)
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, not RedactConfig.RedactStats)
+	end)
 end
 
 local redactNameSwitch = settingsTab:AddSwitch("Redact Name", function(state)
- RedactConfig.RedactName = state == true
- applyNameVisibility()
+	RedactConfig.RedactName = state == true
+	applyNameVisibility()
 end)
 
 local redactStatsSwitch = settingsTab:AddSwitch("Redact Stats", function(state)
- RedactConfig.RedactStats = state == true
- applyStatsVisibility()
+	RedactConfig.RedactStats = state == true
+	applyStatsVisibility()
 end)
 
 settingsTab:AddButton("Reset Redact Config", function()
- RedactConfig.RedactName = false
- RedactConfig.RedactStats = false
- redactNameSwitch:Set(false)
- redactStatsSwitch:Set(false)
- applyNameVisibility()
- applyStatsVisibility()
+	RedactConfig.RedactName = false
+	RedactConfig.RedactStats = false
+	redactNameSwitch:Set(false)
+	redactStatsSwitch:Set(false)
+	applyNameVisibility()
+	applyStatsVisibility()
 end)
 
-LocalPlayer.CharacterAdded:Connect(function()
- task.defer(applyNameVisibility)
-end)
+if LocalPlayer then
+	LocalPlayer.CharacterAdded:Connect(function()
+		task.defer(function()
+			applyNameVisibility()
+			applyStatsVisibility()
+		end)
+	end)
+end
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
