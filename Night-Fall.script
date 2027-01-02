@@ -12,7 +12,7 @@ local lighting = game:GetService("Lighting")
 
 local library = loadstring(game:HttpGet("https://raw.githubusercontent.com/DEV-Code5yndicate/Graphical-User-Interface/refs/heads/main/Test.lua", true))()
 
-local window = library:AddWindow("NightFall Clan | Private Script | By AkirahJesslyn", {
+local window = library:AddWindow("NightFall Clan | Private Script | By SherylJesslyn", {
 	title_bar = { Color3.fromRGB(138, 138, 138), Color3.fromRGB(255, 255, 255) },
 	title_bar_transparency = 0.1,
 	background = { Color3.fromRGB(119, 119, 119), Color3.fromRGB(200, 200, 200) },
@@ -937,7 +937,7 @@ task.spawn(function()
     end
 end)
 
-local autoEggSwitch = settingsTab:AddSwitch("Auto Egg", function(state)
+local autoEggSwitch = settingsTab:AddSwitch("Auto Eat Egg", function(state)
     running1 = state
     if state then
         useEggs()
@@ -996,25 +996,58 @@ local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Fortune Wheel", functio
     end
 end)
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
 local autoClaimGifts = false
 
+-- Siguraduhing may reference sa Events folder/container
+local Events = rawget(_G, "Events")
+	or ReplicatedStorage:FindFirstChild("Events")
+	or ReplicatedStorage
+
 settingsTab:AddSwitch("Auto Claim Gifts (1-8)", function(state)
- autoClaimGifts = state
- if autoClaimGifts then
-  task.spawn(function()
-   local remote = Events:WaitForChild("freeGiftClaimRemote")
-   while autoClaimGifts do
-    for giftNumber = 1, 8 do
-     if not autoClaimGifts then break end
-     pcall(function()
-      remote:InvokeServer("claimGift", giftNumber)
-     end)
-     task.wait(0.2)
-    end
-    task.wait(2)
-   end
-  end)
- end
+	autoClaimGifts = state
+
+	if not autoClaimGifts then
+		return
+	end
+
+	task.spawn(function()
+		local remote = Events:WaitForChild("freeGiftClaimRemote", 10)
+		if not remote then
+			warn("Hindi nahanap ang freeGiftClaimRemote.")
+			autoClaimGifts = false
+			return
+		end
+
+		while autoClaimGifts do
+			for giftNumber = 1, 8 do
+				if not autoClaimGifts then
+					break
+				end
+
+				local ok, err = pcall(function()
+					if remote:IsA("RemoteFunction") then
+						remote:InvokeServer("claimGift", giftNumber)
+					elseif remote:IsA("RemoteEvent") then
+						remote:FireServer("claimGift", giftNumber)
+					end
+				end)
+
+				if not ok then
+					warn("Error sa pag-claim ng gift " .. tostring(giftNumber) .. ": " .. tostring(err))
+				end
+
+				task.wait(0.25)
+			end
+
+			if autoClaimGifts then
+				task.wait(2)
+			end
+		end
+	end)
 end)
 
 settingsTab:AddLabel("Misc 3:")
