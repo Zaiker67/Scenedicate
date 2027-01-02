@@ -996,6 +996,27 @@ local spinWheelSwitch = settingsTab:AddSwitch("Auto Spin Fortune Wheel", functio
     end
 end)
 
+local autoClaimGifts = false
+
+settingsTab:AddSwitch("Auto Claim Gifts (1-8)", function(state)
+ autoClaimGifts = state
+ if autoClaimGifts then
+  task.spawn(function()
+   local remote = Events:WaitForChild("freeGiftClaimRemote")
+   while autoClaimGifts do
+    for giftNumber = 1, 8 do
+     if not autoClaimGifts then break end
+     pcall(function()
+      remote:InvokeServer("claimGift", giftNumber)
+     end)
+     task.wait(0.2)
+    end
+    task.wait(2)
+   end
+  end)
+ end
+end)
+
 settingsTab:AddLabel("Misc 3:")
 
 local Players = game:GetService("Players")
@@ -1004,15 +1025,17 @@ local StarterGui = game:GetService("StarterGui")
 
 local LocalPlayer = Players.LocalPlayer
 local Events = ReplicatedStorage:FindFirstChild("Events") or ReplicatedStorage:WaitForChild("Events", 10)
-local rEvents = ReplicatedStorage:FindFirstChild("rEvents") or ReplicatedStorage:WaitForChild("rEvents", 10)
+local rEvents = ReplicatedStorage:FindFirstChild("rEvents")
 
 --==============================================================================
 -- 1. HIDE PETS
 --==============================================================================
 
-local showPetsEvent = Events and (Events:FindFirstChild("showPetsEvent") or Events:WaitForChild("showPetsEvent", 10))
-
 local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
+	if not Events then
+		return
+	end
+	local showPetsEvent = Events:FindFirstChild("showPetsEvent")
 	if not showPetsEvent then
 		return
 	end
@@ -1025,34 +1048,28 @@ local HidePetsSwitch = settingsTab:AddSwitch("Hide Pets", function(state)
 	end)
 end)
 
-if showPetsEvent then
-	HidePetsSwitch:Set(true)
-end
+HidePetsSwitch:Set(false)
 
 --==============================================================================
--- 2. HIDE POPUPS
+-- 2. SHOW POPUPS
 --==============================================================================
 
-local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
-	if not rEvents then
+local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
+	if not state or not rEvents then
 		return
 	end
 	local savePlayerSizeEvent = rEvents:FindFirstChild("savePlayerSizeEvent")
 	if savePlayerSizeEvent then
 		pcall(function()
-			if state then
-				savePlayerSizeEvent:FireServer("showPopupsOption")
-			else
-				savePlayerSizeEvent:FireServer("hidePopupsOption")
-			end
+			savePlayerSizeEvent:FireServer("showPopupsOption")
 		end)
 	end
 end)
 
-HidePopupSwitch:Set(false)
+ShowPopupSwitch:Set(false)
 
 --==============================================================================
--- 3. REDACT NAME / STATS
+-- 4. REDACT NAME / STATS
 --==============================================================================
 
 local RedactConfig = {
