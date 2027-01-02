@@ -1033,7 +1033,7 @@ HidePetsSwitch:Set(true)
 -- 2. SHOW POPUPS
 --==============================================================================
 
-local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
+local ShowPopupSwitch = settingsTab:AddSwitch("Show Popups", function(state)
 	if not rEvents then
 		return
 	end
@@ -1041,9 +1041,9 @@ local HidePopupSwitch = settingsTab:AddSwitch("Hide Popups", function(state)
 	if savePlayerSizeEvent then
 		pcall(function()
 			if state then
-				savePlayerSizeEvent:FireServer("hidePopupsOption")
-			else
 				savePlayerSizeEvent:FireServer("showPopupsOption")
+			else
+				savePlayerSizeEvent:FireServer("hidePopupsOption")
 			end
 		end)
 	end
